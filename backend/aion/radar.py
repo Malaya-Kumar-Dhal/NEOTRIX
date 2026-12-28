@@ -4,8 +4,10 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import datetime
 from hashlib import sha256
+
+from .signal_statistics import diagnostics, hawkes_fit
 
 STOP = {'the', 'and', 'for', 'with', 'from', 'this', 'that', 'into', 'about', 'have', 'has', 'are', 'was', 'were', 'will', 'can', 'its', 'their', 'our', 'your', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'by', 'as', 'is', 'it', 'or', 'be', 'not', 'we'}
 
@@ -15,7 +17,7 @@ def terms(text: str) -> set[str]:
 
 
 def _date(doc: dict) -> str:
-    return (doc.get('published_at') or doc.get('observed_at') or doc.get('ingested_at') or datetime.now(UTC).isoformat())[:10]
+    return (doc.get('published_at') or doc.get('observed_at') or doc.get('ingested_at') or '')[:10]
 
 
 def detect_signals(documents: list[dict], *, min_docs: int = 2, max_signals: int = 30) -> list[dict]:
@@ -26,7 +28,10 @@ def detect_signals(documents: list[dict], *, min_docs: int = 2, max_signals: int
     """
     if not documents:
         return []
-    records = [(d, terms((d.get('title') or '') + ' ' + (d.get('text') or ''))) for d in documents]
+    records = [(d, terms((d.get('title') or '') + ' ' + (d.get('text') or '')))
+               for d in documents if _date(d)]
+    if not records:
+        return []
     df = Counter(t for _, ts in records for t in ts)
     # Rare and singleton terms cannot independently establish a signal.
     candidates = [t for t, count in df.items() if count >= min_docs and count <= max(2, int(len(records) * .8))]
@@ -54,12 +59,17 @@ def detect_signals(documents: list[dict], *, min_docs: int = 2, max_signals: int
         corroboration = min(1.0, len(sources) / 3)
         rarity = 1 - len(hits) / len(records)
         persistence = min(1.0, len(monthly) / 3)
+        statistics = diagnostics([monthly[p] for p in periods], [volume[p] for p in periods])
+        event_days = sorted({(datetime.fromisoformat(_date(d)).date() -
+                              datetime.fromisoformat(_date(hits[0])).date()).days for d in hits})
+        statistics['hawkes'] = hawkes_fit(event_days) if len(event_days) >= 10 else None
         novelty = rarity * .45 + max(0, growth) / (1 + max(0, growth)) * .35 + corroboration * .2
         score = round(100 * (.25 * novelty + .20 * min(1.0, max(0, growth)) + .18 * corroboration + .12 * persistence + .10 * current_rate + .10 * min(1.0, max(0, acceleration)) + .05 * change_point), 2)
         evidence = sorted({d['id'] for d in hits if d.get('id')})
         grouped.append({'id': 'sig_' + sha256(term.encode()).hexdigest()[:12], 'label': term,
                         'score': score, 'novelty': round(novelty, 4), 'growth': round(growth, 4),
                         'acceleration': round(acceleration, 4), 'change_point': change_point,
+                        'statistics': statistics,
                         'source_diversity': len(sources), 'first_seen': min(_date(d) for d in hits),
                         'last_seen': max(_date(d) for d in hits), 'monthly_counts': dict(sorted(monthly.items())),
                         'monthly_source_volume': dict(sorted(volume.items())), 'evidence_ids': evidence,
