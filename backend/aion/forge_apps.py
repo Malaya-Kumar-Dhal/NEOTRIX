@@ -304,6 +304,8 @@ def execute_workflow(spec: WorkflowSpec, rows: list[dict]) -> dict:
             result = {"flagged": int(labels.sum()), "algorithm": "IsolationForest"}
         elif op == "forecast":
             values = _numeric(frame, [cfg["column"]]).ravel().tolist()
+            if not 7 <= len(values) <= 240:
+                raise ValueError("Forecast requires 7 to 240 ordered observations")
             result = compare_models(values, min_train=min(6, len(values) - 1))
         elif op == "optimize":
             objectives = cfg["objectives"]
@@ -313,6 +315,8 @@ def execute_workflow(spec: WorkflowSpec, rows: list[dict]) -> dict:
             if any(o["direction"] not in {"maximize", "minimize"} for o in objectives):
                 raise ValueError("Invalid optimization direction")
             values = _numeric(frame, columns)
+            if len(values) > 1000:
+                raise ValueError("Pareto optimization is limited to 1000 candidate rows")
             directions = [1 if o["direction"] == "maximize" else -1 for o in objectives]
             frontier = _pareto(values, directions)
             normalized = values * np.asarray(directions)

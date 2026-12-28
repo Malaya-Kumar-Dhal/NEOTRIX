@@ -7,6 +7,17 @@ def test_walk_forward_selection_and_intervals():
     assert result["selected_model"] in {"naive", "mean"}
     assert result["lower"] <= result["estimate"] <= result["upper"]
     assert all(item["windows"] == 4 for item in result["model_comparisons"])
+    assert all(item["interval_windows"] == 1 for item in result["model_comparisons"])
+    assert result["baseline_comparison"]["same_windows"]
+    assert result["baseline_comparison"]["measured_mae_reduction"] >= 0
+
+
+def test_interval_backtest_uses_only_prior_residuals():
+    prefix = [2, 3, 2, 4, 3, 5, 4, 6, 5, 7]
+    first = compare_models(prefix, models=("naive",))
+    extended = compare_models(prefix + [100], models=("naive",))
+    assert extended["model_comparisons"][0]["residuals"][:-1] == first["model_comparisons"][0]["residuals"]
+    assert extended["model_comparisons"][0]["interval_windows"] == 2
 
 
 def test_short_and_invalid_series_rejected():

@@ -22,3 +22,7 @@ Reproduce with `$env:PYTHONPATH='backend'; .\.venv\Scripts\python.exe -m aion.be
 ## Live browser verification
 
 With the FastAPI and Vite development servers running locally, `npm run test:e2e` passed two Playwright tests. The tests visited all fifteen workstation sections and saved a FORGE proposal, approved it, and displayed its computed aggregation. Screenshots from the running application are in `frontend/screenshots/`: `intelligence-overview.png`, `forge-studio.png`, and `forge-executed.png`. These are route and workflow smoke tests, not complete interaction coverage for every page.
+
+## Current verification
+
+The 2026-12-28 Council/FORGE milestone passed 42 Python tests, Ruff, TypeScript/Vite build, and two live Playwright tests. The browser test now asserts that all fifteen sections load without an API 5xx and verifies generated FORGE approval and re-execution. A separate three-case test generated forecast, anomaly, and resource optimization workflows from dataset inspection and executed each twice with reordered fresh inputs. The forecasting laboratory now reports each model's expanding-window MAE and RMSE, observed interval coverage calibrated only on prior residuals, and its measured MAE difference from the naive baseline. These are fixture-level diagnostics. Public historical datasets and scientific performance claims remain open.

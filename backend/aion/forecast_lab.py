@@ -56,6 +56,8 @@ def compare_models(counts: list[int | float], *, min_train: int = 6,
         name in {"xgboost", "lightgbm"} for name in models) else min_train
     for name in models:
         errors = []
+        interval_hits = []
+        interval_widths = []
         failure = None
         for cutoff in range(shared_cutoff, len(counts)):
             try:
@@ -63,21 +65,38 @@ def compare_models(counts: list[int | float], *, min_train: int = 6,
             except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
                 failure = str(exc)
                 break
-            errors.append(float(counts[cutoff]) - prediction)
+            error = float(counts[cutoff]) - prediction
+            if len(errors) >= 3:
+                radius = float(np.quantile(np.abs(errors), .9))
+                interval_hits.append(abs(error) <= radius)
+                interval_widths.append(2 * radius)
+            errors.append(error)
         if failure or not errors:
             comparisons.append({"model": name, "status": "unavailable", "reason": failure})
             continue
         comparisons.append({"model": name, "status": "evaluated", "windows": len(errors),
                             "mae": round(float(np.mean(np.abs(errors))), 4),
                             "rmse": round(sqrt(float(np.mean(np.square(errors)))), 4),
+                            "interval_coverage": (round(float(np.mean(interval_hits)), 4)
+                                                  if interval_hits else None),
+                            "interval_windows": len(interval_hits),
+                            "mean_interval_width": (round(float(np.mean(interval_widths)), 4)
+                                                    if interval_widths else None),
                             "residuals": [round(e, 4) for e in errors]})
     available = [item for item in comparisons if item["status"] == "evaluated"]
     if not available:
         raise ValueError("No forecast model could be evaluated")
     best = min(available, key=lambda item: (item["mae"], item["model"]))
+    naive = next((item for item in available if item["model"] == "naive"), None)
     prediction = max(0.0, _predict(counts, best["model"]))
     radius = float(np.quantile(np.abs(best["residuals"]), .9))
     return {"selected_model": best["model"], "estimate": round(prediction, 4),
             "lower": round(max(0, prediction - radius), 4), "upper": round(prediction + radius, 4),
             "interval_method": "empirical 90th percentile absolute walk-forward residual",
-            "model_comparisons": comparisons, "method": "expanding-window one-step validation"}
+            "model_comparisons": comparisons,
+            "baseline_comparison": ({"baseline": "naive", "baseline_mae": naive["mae"],
+                                     "selected_mae": best["mae"],
+                                     "measured_mae_reduction": round(naive["mae"] - best["mae"], 4),
+                                     "same_windows": best["windows"] == naive["windows"]}
+                                    if naive else None),
+            "method": "expanding-window one-step validation; intervals calibrated on prior residuals"}
