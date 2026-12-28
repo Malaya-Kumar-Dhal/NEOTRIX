@@ -19,6 +19,7 @@ from .evaluation import replay_counts
 from .forecast_lab import compare_models
 from .forge import execute_solution
 from .forge_pipeline import SolutionSpec, execute_pipeline
+from .historical import snapshot
 from .lineage import trace
 from .models import ForecastRequest, IngestURL, SourceCreate
 from .orchestrator import run_analysis
@@ -318,6 +319,14 @@ def replay(horizon_days: int = 7, min_history_days: int = 14):
         raise HTTPException(422, "Replay windows are out of range")
     return replay_counts(get_store().list_documents(limit=10000), horizon_days=horizon_days,
                          min_history_days=min_history_days)
+
+
+@app.get("/api/replay/snapshot")
+def replay_snapshot(as_of: str):
+    try:
+        return snapshot(get_store(), as_of)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/audit")

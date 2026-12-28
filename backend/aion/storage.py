@@ -102,8 +102,8 @@ class Store:
             predicates.append("documents_fts MATCH ?")
             params.append(query)
         if as_of:
-            predicates.append("d.observed_at <= ? AND d.ingested_at <= ?")
-            params.extend([utc(as_of), utc(as_of)])
+            predicates.append("d.observed_at <= ? AND d.ingested_at <= ? AND (d.published_at IS NULL OR d.published_at <= ?)")
+            params.extend([utc(as_of), utc(as_of), utc(as_of)])
         if predicates:
             sql += " WHERE " + " AND ".join(predicates)
         sql += " ORDER BY d.observed_at DESC LIMIT ?"

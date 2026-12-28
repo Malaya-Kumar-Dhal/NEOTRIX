@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from .council import verify_opportunities
+from .dense_memory import DenseMemory
 from .forge import construct_solutions
 from .nexus import build_graph
 from .oracle import forecast_signals
@@ -18,6 +19,12 @@ def run_analysis(store, checkpoint: Callable[[str], None] | None = None) -> dict
     checkpoint = checkpoint or (lambda _stage: None)
     checkpoint("loading")
     documents = store.list_documents(limit=10000)
+    checkpoint("embedding")
+    memory = DenseMemory(store)
+    try:
+        vector_status = memory.index(documents)
+    finally:
+        memory.close()
     previous = store.list_artifacts('signals')
     old_signals = previous[0]['payload'].get('items', []) if previous else []
     signals = match_cluster_lifecycle(old_signals, detect_signals(documents))
@@ -41,6 +48,7 @@ def run_analysis(store, checkpoint: Callable[[str], None] | None = None) -> dict
         checkpoint(f"persisting_{kind}")
         store.add_artifact(kind, {'run_id': run_id, 'created_at': timestamp, 'items': items})
     summary = {'id': run_id, 'created_at': timestamp, 'documents': len(documents),
+               'vectors_indexed': vector_status['indexed'], 'vectors_available': vector_status['available'],
                'signals': len(signals), 'clusters': len(clusters), 'nodes': len(graph['nodes']), 'edges': len(graph['edges']),
                'forecasts': len(forecasts), 'opportunities': len(opportunities), 'solutions': 0,
                'solution_proposals': len(solutions),

@@ -20,6 +20,7 @@ def test_ingest_analyze_and_read_back(tmp_path, monkeypatch):
     run = client.post("/api/analyze")
     assert run.status_code == 200, run.text
     assert run.json()["documents"] == 3
+    assert run.json()["vectors_available"] == 3
     assert len(client.get("/api/documents").json()) == 3
     assert isinstance(client.get("/api/signals").json()["items"], list)
     assert "nodes" in client.get("/api/graph").json()

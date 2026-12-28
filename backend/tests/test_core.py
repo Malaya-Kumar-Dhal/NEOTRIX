@@ -46,6 +46,16 @@ def test_temporal_offsets_and_private_remote_block(tmp_path):
         asyncio.run(ingest_url(store, "http://127.0.0.1/private"))
 
 
+def test_future_publication_is_hidden_from_historical_query(tmp_path):
+    store = Store(tmp_path / "future.sqlite3")
+    store.add_document({"source": "fixture", "title": "Future", "text": "Future research",
+                        "content_hash": "future", "published_at": "2025-02-01T00:00:00Z",
+                        "observed_at": "2025-01-01T00:00:00Z",
+                        "ingested_at": "2025-01-01T00:00:00Z"})
+    assert store.list_documents(as_of="2025-01-15T00:00:00Z") == []
+    assert len(store.list_documents(as_of="2025-02-02T00:00:00Z")) == 1
+
+
 def test_atom_ingestion_preserves_article_link_and_publication(tmp_path):
     store = Store(tmp_path / "atom.sqlite3")
     feed = b'''<feed xmlns="http://www.w3.org/2005/Atom">

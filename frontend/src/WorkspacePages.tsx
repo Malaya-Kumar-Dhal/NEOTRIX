@@ -43,7 +43,17 @@ export function ForgeStudio(){const qc=useQueryClient();const proposals=useQuery
 
 export function SolutionLibrary(){const solutions=useQuery({queryKey:['solutions'],queryFn:()=>list('/solutions')});const builds=useQuery({queryKey:['forge-builds'],queryFn:()=>list('/forge/builds')});return <Shell title="Solution library" description="Review verified FORGE executions and their reproducible inputs and outputs."><h2>Compositional builds</h2>{builds.data?.map(b=><details className="work-row" key={String(b.id)}><summary>{String((b.output as Item)?.title)} · {String(b.status)}</summary><Result data={b}/></details>)}<h2>Opportunity proposals</h2>{solutions.data?.map(s=><details className="work-row" key={String(s.id)}><summary>{label(s)}</summary><Result data={s}/></details>)}</Shell>}
 
-export function ReplayLaboratory(){const [horizon,setHorizon]=useState(7);const [history,setHistory]=useState(14);const run=useMutation({mutationFn:()=>request(`/replay?horizon_days=${horizon}&min_history_days=${history}`)});return <Shell title="Historical replay laboratory" description="Walk chronological cutoffs on available dated records and compare with persistence."><div className="work-controls"><label>Horizon days<input type="number" min="1" max="90" value={horizon} onChange={e=>setHorizon(Number(e.target.value))}/></label><label>History days<input type="number" min="1" max="365" value={history} onChange={e=>setHistory(Number(e.target.value))}/></label><button className="button primary" onClick={()=>run.mutate()}>Run replay</button></div><Status error={run.error}/>{Boolean(run.data)&&<Result data={run.data}/>}</Shell>}
+export function ReplayLaboratory(){
+  const [horizon,setHorizon]=useState(7);const [history,setHistory]=useState(14);
+  const [asOf,setAsOf]=useState('');
+  const run=useMutation({mutationFn:()=>request(`/replay?horizon_days=${horizon}&min_history_days=${history}`)});
+  const snapshot=useMutation({mutationFn:()=>request(`/replay/snapshot?as_of=${encodeURIComponent(new Date(asOf).toISOString())}`)});
+  return <Shell title="Historical replay laboratory" description="Recompute a cutoff snapshot and compare chronological count forecasts with persistence.">
+    <div className="work-controls"><label>Horizon days<input type="number" min="1" max="90" value={horizon} onChange={e=>setHorizon(Number(e.target.value))}/></label><label>History days<input type="number" min="1" max="365" value={history} onChange={e=>setHistory(Number(e.target.value))}/></label><button className="button primary" onClick={()=>run.mutate()}>Run count replay</button></div>
+    <div className="work-controls"><input aria-label="Historical cutoff" type="datetime-local" value={asOf} onChange={e=>setAsOf(e.target.value)}/><button className="button secondary" onClick={()=>snapshot.mutate()} disabled={!asOf||snapshot.isPending}>Compute snapshot</button></div>
+    <Status error={run.error||snapshot.error}/>{Boolean(run.data)&&<Result data={run.data}/ >}{Boolean(snapshot.data)&&<Result data={snapshot.data}/ >}
+  </Shell>
+}
 
 export function EvaluationCenter(){const runs=useQuery({queryKey:['runs'],queryFn:()=>list('/runs')});const replay=useQuery({queryKey:['replay'],queryFn:()=>request('/replay')});return <Shell title="Evaluation center" description="Observed replay errors and execution counts from local records. No benchmark superiority is inferred."><Status error={runs.error||replay.error}/><h2>Replay metrics</h2>{Boolean(replay.data)&&<Result data={replay.data}/>}<h2>Analysis executions</h2><p>{runs.data?.length??0} persisted runs</p></Shell>}
 
