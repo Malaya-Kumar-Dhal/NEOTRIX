@@ -53,6 +53,10 @@ class Store:
           id TEXT PRIMARY KEY, url TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
           interval_seconds INTEGER NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
           created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS jobs (
+          id TEXT PRIMARY KEY, kind TEXT NOT NULL, status TEXT NOT NULL,
+          progress TEXT NOT NULL, result TEXT, error TEXT,
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
         """)
         self.conn.commit()
 
@@ -168,3 +172,31 @@ class Store:
 
     def close(self) -> None:
         self.conn.close()
+
+    def create_job(self, kind: str) -> dict:
+        job_id, stamp = str(uuid.uuid4()), now()
+        self.conn.execute("INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)",
+                          (job_id, kind, "queued", "queued", None, None, stamp, stamp))
+        self.conn.commit()
+        return self.get_job(job_id)
+
+    def get_job(self, job_id: str) -> dict | None:
+        row = self.conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        return {**dict(row), "result": json.loads(row["result"]) if row["result"] else None} if row else None
+
+    def list_jobs(self, limit: int = 100) -> list[dict]:
+        rows = self.conn.execute("SELECT id FROM jobs ORDER BY rowid DESC LIMIT ?", (limit,)).fetchall()
+        return [self.get_job(row["id"]) for row in rows]
+
+    def update_job(self, job_id: str, *, status: str | None = None, progress: str | None = None,
+                   result: dict | None = None, error: str | None = None) -> dict:
+        current = self.get_job(job_id)
+        if current is None:
+            raise KeyError(job_id)
+        self.conn.execute("""UPDATE jobs SET status=?,progress=?,result=?,error=?,updated_at=? WHERE id=?""",
+                          (status or current["status"], progress or current["progress"],
+                           json.dumps(result) if result is not None else
+                           json.dumps(current["result"]) if current["result"] is not None else None,
+                           error if error is not None else current["error"], now(), job_id))
+        self.conn.commit()
+        return self.get_job(job_id)

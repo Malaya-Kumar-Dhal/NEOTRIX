@@ -47,6 +47,18 @@ export function ReplayLaboratory(){const [horizon,setHorizon]=useState(7);const 
 
 export function EvaluationCenter(){const runs=useQuery({queryKey:['runs'],queryFn:()=>list('/runs')});const replay=useQuery({queryKey:['replay'],queryFn:()=>request('/replay')});return <Shell title="Evaluation center" description="Observed replay errors and execution counts from local records. No benchmark superiority is inferred."><Status error={runs.error||replay.error}/><h2>Replay metrics</h2>{Boolean(replay.data)&&<Result data={replay.data}/>}<h2>Analysis executions</h2><p>{runs.data?.length??0} persisted runs</p></Shell>}
 
-export function EngineeringCenter(){const runs=useQuery({queryKey:['runs'],queryFn:()=>list('/runs')});const audit=useQuery({queryKey:['audit'],queryFn:()=>list('/audit')});return <Shell title="Engineering control center" description="Inspect persisted run summaries and audit events."><Status error={runs.error||audit.error}/><h2>Runs</h2>{runs.data?.map(r=><details className="work-row" key={String(r.id)}><summary>{String(r.created_at)} · {String(r.documents)} documents</summary><Result data={r}/></details>)}<h2>Audit trail</h2>{audit.data?.map(a=><div className="work-row" key={String(a.id)}><span><strong>{String(a.action)}</strong><small>{String(a.created_at)}</small></span></div>)}</Shell>}
+export function EngineeringCenter(){
+  const qc=useQueryClient();
+  const runs=useQuery({queryKey:['runs'],queryFn:()=>list('/runs')});
+  const audit=useQuery({queryKey:['audit'],queryFn:()=>list('/audit')});
+  const jobs=useQuery({queryKey:['jobs'],queryFn:()=>list('/jobs'),refetchInterval:2000});
+  const control=useMutation({mutationFn:({id,action}:{id:string;action:string})=>request(`/jobs/${id}/${action}`,{method:'POST'}),onSuccess:()=>void qc.invalidateQueries({queryKey:['jobs']})});
+  return <Shell title="Engineering control center" description="Inspect persisted analysis jobs, run summaries, and audit events.">
+    <Status error={runs.error||audit.error||jobs.error||control.error}/><h2>Jobs</h2>
+    {jobs.data?.map(j=><div className="work-row" key={String(j.id)}><span><strong>{String(j.kind)} ? {String(j.status)}</strong><small>{String(j.progress)} ? {String(j.updated_at)}</small></span><div className="work-controls">{j.status==='running'&&<button className="button secondary" onClick={()=>control.mutate({id:String(j.id),action:'pause'})}>Pause</button>}{j.status==='paused'&&<button className="button secondary" onClick={()=>control.mutate({id:String(j.id),action:'resume'})}>Resume</button>}{['queued','running','paused'].includes(String(j.status))&&<button className="button secondary" onClick={()=>control.mutate({id:String(j.id),action:'cancel'})}>Cancel</button>}</div></div>)}
+    <h2>Runs</h2>{runs.data?.map(r=><details className="work-row" key={String(r.id)}><summary>{String(r.created_at)} ? {String(r.documents)} documents</summary><Result data={r}/></details>)}
+    <h2>Audit trail</h2>{audit.data?.map(a=><div className="work-row" key={String(a.id)}><span><strong>{String(a.action)}</strong><small>{String(a.created_at)}</small></span></div>)}
+  </Shell>
+}
 
 export function SettingsPage(){const models=useQuery({queryKey:['models'],queryFn:()=>list('/models')});return <Shell title="Settings" description="Inspect the active local and optional model capabilities."><Status error={models.error}/>{models.data?.map(m=><div className="work-row" key={String(m.id)}><span><strong>{String(m.id)}</strong><small>{String(m.model)} · {String(m.execution)}</small></span><b>{m.available?'Available':'Unavailable'}</b></div>)}</Shell>}

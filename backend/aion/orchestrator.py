@@ -1,6 +1,7 @@
 """Run and persist the complete local intelligence cycle."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -13,16 +14,23 @@ from .synthesis import discover_opportunities
 from .temporal_clusters import discover_clusters
 
 
-def run_analysis(store) -> dict:
+def run_analysis(store, checkpoint: Callable[[str], None] | None = None) -> dict:
+    checkpoint = checkpoint or (lambda _stage: None)
+    checkpoint("loading")
     documents = store.list_documents(limit=10000)
     previous = store.list_artifacts('signals')
     old_signals = previous[0]['payload'].get('items', []) if previous else []
     signals = match_cluster_lifecycle(old_signals, detect_signals(documents))
+    checkpoint("clustering")
     previous_clusters = store.list_artifacts('clusters', 1)
     clusters = discover_clusters(documents, previous_clusters[0]['payload']['items'] if previous_clusters else [])
+    checkpoint("graph")
     graph = build_graph(documents)
+    checkpoint("forecasting")
     forecasts = forecast_signals(signals)
+    checkpoint("opportunities")
     opportunities = verify_opportunities(discover_opportunities(signals, graph), documents)
+    checkpoint("proposals")
     solutions = construct_solutions(opportunities)
     # Specifications are reviewable proposals. Execution requires an explicit
     # approval through the FORGE API, recorded separately in the audit trail.
@@ -30,6 +38,7 @@ def run_analysis(store) -> dict:
     timestamp = datetime.now(UTC).isoformat()
     for kind, items in [('signals', signals), ('clusters', clusters), ('graph', graph), ('forecasts', forecasts),
                         ('opportunities', opportunities), ('solutions', solutions)]:
+        checkpoint(f"persisting_{kind}")
         store.add_artifact(kind, {'run_id': run_id, 'created_at': timestamp, 'items': items})
     summary = {'id': run_id, 'created_at': timestamp, 'documents': len(documents),
                'signals': len(signals), 'clusters': len(clusters), 'nodes': len(graph['nodes']), 'edges': len(graph['edges']),

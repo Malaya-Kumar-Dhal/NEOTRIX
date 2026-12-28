@@ -7,6 +7,7 @@ from uuid import uuid4
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import jobs
 from . import scheduler as source_scheduler
 from .chronos import changes
 from .chronos import query as memory_query
@@ -29,6 +30,7 @@ from .storage import Store
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     source_scheduler.start(get_store().list_sources())
+    jobs.recover(get_store())
     yield
     source_scheduler.stop()
 
@@ -124,6 +126,57 @@ def temporal_changes(days: int = 30, as_of: str | None = None):
 @app.post("/api/analyze")
 def analyze():
     return run_analysis(get_store())
+
+
+@app.post("/api/jobs/analyze")
+def queue_analysis():
+    try:
+        return jobs.submit(get_store())
+    except ValueError as exc:
+        raise HTTPException(429, str(exc)) from exc
+
+
+@app.get("/api/jobs")
+def list_jobs():
+    return get_store().list_jobs()
+
+
+@app.get("/api/jobs/{job_id}")
+def job_status(job_id: str):
+    job = get_store().get_job(job_id)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    return job
+
+
+@app.post("/api/jobs/{job_id}/pause")
+def pause_job(job_id: str):
+    job = get_store().get_job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    if job["status"] not in {"queued", "running"}:
+        raise HTTPException(409, "Job cannot be paused")
+    return get_store().update_job(job_id, status="paused")
+
+
+@app.post("/api/jobs/{job_id}/resume")
+def resume_job(job_id: str):
+    job = get_store().get_job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    if job["status"] != "paused":
+        raise HTTPException(409, "Job is not paused")
+    return jobs.resume(get_store(), job_id)
+
+
+@app.post("/api/jobs/{job_id}/cancel")
+def cancel_job(job_id: str):
+    job = get_store().get_job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    if job["status"] not in {"queued", "running", "paused"}:
+        raise HTTPException(409, "Job cannot be cancelled")
+    return get_store().update_job(job_id, status="cancelled")
 
 
 def _latest(kind: str):
