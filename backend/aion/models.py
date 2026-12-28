@@ -25,6 +25,11 @@ class AnalyzeRequest(BaseModel):
     limit: int = Field(default=1000, ge=1, le=10000)
 
 
+class ForecastRequest(BaseModel):
+    counts: list[float] = Field(min_length=7, max_length=240)
+    min_train: int = Field(default=6, ge=3, le=120)
+
+
 class SourceCreate(BaseModel):
     url: str
     name: str = Field(min_length=1, max_length=200)

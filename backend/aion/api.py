@@ -11,9 +11,10 @@ from .chronos import changes
 from .chronos import query as memory_query
 from .config import DB_PATH, MAX_UPLOAD_BYTES
 from .dense_memory import DenseMemory
+from .forecast_lab import compare_models
 from .forge import execute_solution
 from .lineage import trace
-from .models import IngestURL, SourceCreate
+from .models import ForecastRequest, IngestURL, SourceCreate
 from .orchestrator import run_analysis
 from .perception import ingest_bytes, ingest_url
 from .registry import capabilities
@@ -125,6 +126,14 @@ def graph():
 @app.get("/api/forecasts")
 def forecasts():
     return _latest("forecasts")
+
+
+@app.post("/api/forecast/compare")
+def compare_forecast(request: ForecastRequest):
+    try:
+        return compare_models(request.counts, min_train=request.min_train)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/opportunities")

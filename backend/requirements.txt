@@ -17,3 +17,6 @@ qdrant-client>=1.21,<2
 sentence-transformers>=6.3,<7
 hdbscan>=0.8.44,<1
 ruptures>=1.1.10,<2
+statsmodels>=0.15,<1
+xgboost>=3.5,<4
+lightgbm>=4.7,<5
