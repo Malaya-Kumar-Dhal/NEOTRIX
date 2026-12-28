@@ -6,7 +6,12 @@ import zipfile
 import httpx
 import pytest
 from aion import api
-from aion.forge_apps import WorkflowSpec, execute_workflow, generate_workflow
+from aion.forge_apps import (
+    WorkflowSpec,
+    compose_workflow,
+    execute_workflow,
+    generate_workflow,
+)
 from aion.storage import Store
 from fastapi import HTTPException
 
@@ -26,6 +31,13 @@ def test_generated_application_reexecutes_new_inputs(title, rows, expected):
     assert second["input_profile"]["rows"] == len(rows)
 
 
+def test_composer_labels_local_mode_without_credentials(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    spec, mode = compose_workflow({"title": "Anomaly screening"}, [{"x": i} for i in range(8)])
+    assert mode == "deterministic"
+    assert spec.nodes[2].op == "anomaly"
+
+
 def test_dag_validation_and_approval_history(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="cycle"):
         WorkflowSpec.model_validate({"title": "Bad graph", "input_columns": ["x"], "nodes": [
@@ -43,6 +55,13 @@ def test_dag_validation_and_approval_history(tmp_path, monkeypatch):
     second = api.execute_app(proposal["id"], list(reversed(rows)))
     assert first["id"] != second["id"]
     assert len(api.app_history(proposal["id"])) == 2
+    assert api.app_versions(proposal["id"])[0]["status"] == "approved"
+    revised = api.version_app(proposal["id"], WorkflowSpec.model_validate(proposal["spec"]))
+    assert revised["version"] == 2 and revised["status"] == "awaiting_approval"
+    assert [item["version"] for item in api.app_versions(proposal["id"])] == [2, 1]
+    with pytest.raises(HTTPException, match="Approve"):
+        api.export_app(proposal["id"])
+    api.approve_app(proposal["id"], rows)
     package = api.export_app(proposal["id"])
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(package["base64"]))) as archive:
         assert {"workflow.json", "run.py", "README.txt"} <= set(archive.namelist())

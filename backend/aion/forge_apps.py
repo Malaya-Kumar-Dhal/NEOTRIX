@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
 import time
 import zipfile
 from collections import deque
@@ -45,11 +46,20 @@ class WorkflowSpec(BaseModel):
 
 def compile_workflow(spec: WorkflowSpec) -> list[WorkflowNode]:
     nodes = {n.id: n for n in spec.nodes}
+    required = {"filter": {"column", "comparator", "value"}, "aggregate": {"column", "by"},
+                "join": {"on"}, "fill_missing": {"columns"},
+                "feature_ratio": {"numerator", "denominator", "output"},
+                "hypothesis_test": {"column", "group"},
+                "classification": {"features", "target"}, "regression": {"features", "target"},
+                "clustering": {"features"}, "anomaly": {"features"}, "forecast": {"column"},
+                "optimize": {"objectives"}, "simulation": {"column"}, "visualize": {"column"}}
     if len(nodes) != len(spec.nodes):
         raise ValueError("Workflow node IDs must be unique")
     if sum(n.op == "input" for n in spec.nodes) != 1:
         raise ValueError("Workflow requires exactly one input node")
     for node in spec.nodes:
+        if required.get(node.op, set()) - node.config.keys():
+            raise ValueError(f"Missing configuration for {node.id}")
         if node.op == "input" and node.depends_on:
             raise ValueError("Input node cannot depend on another node")
         if node.op != "input" and len(node.depends_on) != (2 if node.op == "join" else 1):
@@ -112,6 +122,33 @@ def generate_workflow(opportunity: dict, rows: list[dict]) -> WorkflowSpec:
                               config={"title": opportunity.get("title", "Analytical result")}))
     return WorkflowSpec(title=str(opportunity.get("title") or "Generated analytical application"),
                         opportunity_id=opportunity.get("id"), input_columns=profile["columns"], nodes=nodes)
+
+
+def compose_workflow(opportunity: dict, rows: list[dict], evidence: list[dict] | None = None) -> tuple[WorkflowSpec, str]:
+    """Ask a configured model for a typed DAG; validate against the observed schema."""
+    if not os.getenv("GROQ_API_KEY"):
+        return generate_workflow(opportunity, rows), "deterministic"
+    try:
+        from langchain_groq import ChatGroq
+
+        profile = inspect_dataset(rows)
+        model = ChatGroq(model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"), temperature=0,
+                         timeout=float(os.getenv("AION_GROQ_TIMEOUT_SECONDS", "30")), max_retries=2)
+        excerpts = [{"id": d["id"], "title": d["title"], "text": d["text"][:300]}
+                    for d in (evidence or [])[:8]]
+        spec = model.with_structured_output(WorkflowSpec).invoke(
+            "Compose a directed acyclic analytical workflow using only the permitted typed operators. "
+            "Use one input node, require real numeric computation, and end in a report node. "
+            "Never output code or file paths. Choose operators from this schema and objective; do not invent columns. "
+            f"Objective: {opportunity}. Dataset: {profile}. Cited evidence: {excerpts}.")
+        if not isinstance(spec, WorkflowSpec):
+            spec = WorkflowSpec.model_validate(spec)
+        if set(spec.input_columns) != set(profile["columns"]):
+            raise ValueError("Model supplied input columns inconsistent with inspected data")
+        compile_workflow(spec)
+        return spec, "groq"
+    except Exception:  # noqa: BLE001 - external composition recovers with a typed local plan
+        return generate_workflow(opportunity, rows), "deterministic_after_groq_error"
 
 
 def repair_workflow(spec: WorkflowSpec, rows: list[dict]) -> WorkflowSpec | None:

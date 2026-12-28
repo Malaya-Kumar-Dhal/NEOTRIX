@@ -40,6 +40,7 @@ test('FORGE generated application approval and rerun compute outputs', async ({ 
   await expect(page.getByRole('heading', { name: /Generated workflow/ })).toBeVisible()
   await page.getByRole('button', { name: 'Approve and construct' }).click()
   await expect(page.getByRole('heading', { name: 'Application preview' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Version history' })).toBeVisible()
   await page.getByRole('button', { name: 'Run with new inputs' }).click()
   await expect(page.getByRole('heading', { name: 'Execution history' })).toBeVisible()
   await page.screenshot({ path: 'screenshots/forge-executed.png', fullPage: true })

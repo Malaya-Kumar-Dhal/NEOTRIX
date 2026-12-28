@@ -21,9 +21,9 @@ from .forecast_lab import compare_models
 from .forge import execute_solution
 from .forge_apps import (
     WorkflowSpec,
+    compose_workflow,
     execute_workflow,
     export_package,
-    generate_workflow,
     inspect_dataset,
     repair_workflow,
     smoke_test_workflow,
@@ -367,13 +367,16 @@ def _forge_app(app_id: str) -> dict:
 @app.post("/api/forge/apps/generate")
 def generate_app(request: ForgeGenerateRequest):
     try:
-        spec = generate_workflow(request.opportunity, request.rows)
+        cited = request.opportunity.get("evidence_ids")
+        evidence = get_store().get_documents_by_ids(cited[:20] if isinstance(cited, list) else [])
+        spec, mode = compose_workflow(request.opportunity, request.rows, evidence)
         profile = inspect_dataset(request.rows)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     proposal = {"id": str(uuid4()), "version": 1, "status": "awaiting_approval", "repair_count": 0,
                 "spec": spec.model_dump(), "input_profile": profile,
-                "opportunity": request.opportunity}
+                "opportunity": request.opportunity, "composition_mode": mode,
+                "evidence_ids": [d["id"] for d in evidence]}
     get_store().add_artifact("forge_apps", proposal)
     get_store().audit("forge_app_generated", {"id": proposal["id"]})
     return proposal
@@ -446,6 +449,17 @@ def version_app(app_id: str, spec: WorkflowSpec):
     get_store().add_artifact("forge_apps", updated)
     get_store().audit("forge_app_versioned", {"id": app_id, "version": updated["version"]})
     return updated
+
+
+@app.get("/api/forge/apps/{app_id}/versions")
+def app_versions(app_id: str):
+    _forge_app(app_id)
+    records = [r["payload"] for r in get_store().list_artifacts("forge_apps", 10000)
+               if r["payload"]["id"] == app_id]
+    by_version = {}
+    for record in records:
+        by_version.setdefault(record["version"], record)
+    return sorted(by_version.values(), key=lambda item: item["version"], reverse=True)
 
 
 @app.get("/api/forge/apps/{app_id}/export")
