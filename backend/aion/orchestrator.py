@@ -10,6 +10,7 @@ from .nexus import build_graph
 from .oracle import forecast_signals
 from .radar import detect_signals, match_cluster_lifecycle
 from .synthesis import discover_opportunities
+from .temporal_clusters import discover_clusters
 
 
 def run_analysis(store) -> dict:
@@ -17,6 +18,8 @@ def run_analysis(store) -> dict:
     previous = store.list_artifacts('signals')
     old_signals = previous[0]['payload'].get('items', []) if previous else []
     signals = match_cluster_lifecycle(old_signals, detect_signals(documents))
+    previous_clusters = store.list_artifacts('clusters', 1)
+    clusters = discover_clusters(documents, previous_clusters[0]['payload']['items'] if previous_clusters else [])
     graph = build_graph(documents)
     forecasts = forecast_signals(signals)
     opportunities = verify_opportunities(discover_opportunities(signals, graph), documents)
@@ -25,11 +28,11 @@ def run_analysis(store) -> dict:
     # approval through the FORGE API, recorded separately in the audit trail.
     run_id = str(uuid4())
     timestamp = datetime.now(UTC).isoformat()
-    for kind, items in [('signals', signals), ('graph', graph), ('forecasts', forecasts),
+    for kind, items in [('signals', signals), ('clusters', clusters), ('graph', graph), ('forecasts', forecasts),
                         ('opportunities', opportunities), ('solutions', solutions)]:
         store.add_artifact(kind, {'run_id': run_id, 'created_at': timestamp, 'items': items})
     summary = {'id': run_id, 'created_at': timestamp, 'documents': len(documents),
-               'signals': len(signals), 'nodes': len(graph['nodes']), 'edges': len(graph['edges']),
+               'signals': len(signals), 'clusters': len(clusters), 'nodes': len(graph['nodes']), 'edges': len(graph['edges']),
                'forecasts': len(forecasts), 'opportunities': len(opportunities), 'solutions': 0,
                'solution_proposals': len(solutions),
                'analysis_limit': 10000, 'truncated': store.count_documents() > len(documents)}

@@ -124,7 +124,7 @@ class Store:
         return value
 
     def list_artifacts(self, kind: str, limit: int = 100) -> list[dict[str, Any]]:
-        rows = self.conn.execute("SELECT * FROM artifacts WHERE kind=? ORDER BY created_at DESC LIMIT ?",
+        rows = self.conn.execute("SELECT * FROM artifacts WHERE kind=? ORDER BY rowid DESC LIMIT ?",
                                  (kind, limit)).fetchall()
         return [{**dict(r), "payload": json.loads(r["payload"])} for r in rows]
 
@@ -134,7 +134,7 @@ class Store:
         self.conn.commit()
 
     def list_audit(self, limit: int = 100) -> list[dict[str, Any]]:
-        rows = self.conn.execute("SELECT * FROM audit ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+        rows = self.conn.execute("SELECT * FROM audit ORDER BY rowid DESC LIMIT ?", (limit,)).fetchall()
         return [{**dict(r), "payload": json.loads(r["payload"])} for r in rows]
 
     def set_watermark(self, source: str, cursor: str) -> None:

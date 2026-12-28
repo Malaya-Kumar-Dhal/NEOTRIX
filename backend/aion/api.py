@@ -112,6 +112,11 @@ def signals():
     return _latest("signals")
 
 
+@app.get("/api/clusters")
+def clusters():
+    return _latest("clusters")
+
+
 @app.get("/api/graph")
 def graph():
     return _latest("graph").get("items", {"nodes": [], "edges": []})

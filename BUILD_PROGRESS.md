@@ -30,3 +30,5 @@ Initial checks could not start because the existing `.venv` lacked pytest/Ruff a
 ## Continuation
 
 Persistent BGE dense embeddings now use local Qdrant. `POST /api/memory/index` indexes new evidence; `GET /api/memory/search` returns dense results filtered by SQLite availability. Normal memory queries fuse lexical, sparse, and indexed dense ranks. A restart test passed with a fake deterministic encoder, and a live BGE smoke run indexed and retrieved one document (cosine score 0.845). The BGE model was downloaded lazily. Continue with RADAR temporal clustering and the remaining mandatory functionality. The remaining unchecked milestones are substantial and should not be reported as complete.
+
+RADAR now also derives BGE/HDBSCAN document clusters with monthly volume normalization, PELT change-point flags, centroid matching, stable IDs, and lifecycle labels. The previous lexical signal detector remains for baseline comparison. Cluster artifacts are persisted during analysis and exposed through `/api/clusters`. A deterministic cluster identity test passed. This is not yet the full requested signal detection suite.
