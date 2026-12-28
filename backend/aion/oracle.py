@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import math
 
+from .forecast_lab import _predict, compare_models
+
 
 def forecast_signals(signals: list[dict], *, horizon: int = 3) -> list[dict]:
     results = []
@@ -21,6 +23,12 @@ def forecast_signals(signals: list[dict], *, horizon: int = 3) -> list[dict]:
         values = [history.get(k, 0) for k in keys]
         if not values:
             continue
+        comparison = None
+        if len(values) >= 10:
+            try:
+                comparison = compare_models(values)
+            except ValueError:
+                pass
         recent = values[-3:]
         level = sum(recent) / len(recent)
         slope = (recent[-1] - recent[0]) / max(1, len(recent) - 1)
@@ -30,13 +38,22 @@ def forecast_signals(signals: list[dict], *, horizon: int = 3) -> list[dict]:
             month += 1
             if month > 12:
                 year, month = year + 1, 1
-            estimate = max(0.0, level + slope * step)
-            # Poisson-style uncertainty; widen for sparse history and horizon.
-            spread = 1.96 * math.sqrt(max(1, estimate)) * math.sqrt(step) * (1.5 if len(values) < 3 else 1.0)
+            if comparison:
+                if step == 1:
+                    estimate = comparison['estimate']
+                else:
+                    estimate = max(0.0, _predict(values + [p['estimate'] for p in points], comparison['selected_model']))
+                spread = (comparison['upper'] - comparison['lower']) / 2 * math.sqrt(step)
+            else:
+                estimate = max(0.0, level + slope * step)
+                # Poisson-style uncertainty; widen for sparse history and horizon.
+                spread = 1.96 * math.sqrt(max(1, estimate)) * math.sqrt(step) * (1.5 if len(values) < 3 else 1.0)
             points.append({'period': f'{year:04d}-{month:02d}', 'estimate': round(estimate, 2),
                            'lower': round(max(0, estimate - spread), 2), 'upper': round(estimate + spread, 2)})
         results.append({'id': 'fc_' + signal['id'], 'signal_id': signal['id'], 'label': signal['label'],
                         'history': history, 'forecast': points, 'evidence_ids': signal.get('evidence_ids', []),
-                        'method': 'three-period local linear count forecast with Poisson-scale interval',
+                        'method': ('walk-forward selected count model with residual interval' if comparison else
+                                   'three-period local linear count forecast with Poisson-scale interval'),
+                        'model_comparison': comparison,
                         'caution': 'Exploratory forecast; sparse observations create wide intervals.'})
     return results

@@ -1,6 +1,7 @@
 """SQLite is the durable source of truth. Original evidence is never replaced."""
 import json
 import sqlite3
+import threading
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,10 +21,11 @@ class Store:
     def __init__(self, db_path: str | Path):
         path = Path(db_path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = sqlite3.connect(path, check_same_thread=False)
-        self.conn.row_factory = sqlite3.Row
+        self._path = path
+        self._local = threading.local()
+        self._connections: list[sqlite3.Connection] = []
+        self._connection_lock = threading.Lock()
         self.conn.execute("PRAGMA journal_mode=WAL")
-        self.conn.execute("PRAGMA busy_timeout=5000")
         self.conn.executescript("""
         CREATE TABLE IF NOT EXISTS raw_records (
           id TEXT PRIMARY KEY, source TEXT NOT NULL, content_hash TEXT NOT NULL,
@@ -59,6 +61,18 @@ class Store:
           created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
         """)
         self.conn.commit()
+
+    @property
+    def conn(self) -> sqlite3.Connection:
+        connection = getattr(self._local, "connection", None)
+        if connection is None:
+            connection = sqlite3.connect(self._path, check_same_thread=False, timeout=5)
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA busy_timeout=5000")
+            self._local.connection = connection
+            with self._connection_lock:
+                self._connections.append(connection)
+        return connection
 
     def add_raw(self, source: str, content_hash: str, payload: bytes) -> bool:
         cur = self.conn.execute("INSERT OR IGNORE INTO raw_records VALUES (?,?,?,?,?)",
@@ -171,7 +185,10 @@ class Store:
         return bool(cur.rowcount)
 
     def close(self) -> None:
-        self.conn.close()
+        with self._connection_lock:
+            for connection in self._connections:
+                connection.close()
+            self._connections.clear()
 
     def create_job(self, kind: str) -> dict:
         job_id, stamp = str(uuid.uuid4()), now()

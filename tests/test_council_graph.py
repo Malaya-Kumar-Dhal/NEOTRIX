@@ -14,3 +14,19 @@ def test_ten_council_specialists_execute_and_checkpoint(tmp_path):
     assert len(result["findings"]) == 10
     assert (tmp_path / "checkpoints.sqlite3").exists()
     assert result["findings"][-1]["role"] == "Validator"
+
+
+def test_council_bounded_adversarial_review(tmp_path):
+    documents = [{"id": "a", "source": "one", "title": "Alpha Beta", "text": "Alpha Beta research",
+                  "published_at": "2025-01-01T00:00:00Z"},
+                 {"id": "b", "source": "two", "title": "Alpha Beta", "text": "Alpha Beta is not established",
+                  "published_at": "2025-02-01T00:00:00Z"}]
+    retrieval = {"evidence": [{"document": documents[0]}], "paths": [{"node_ids": ["alpha", "beta"]}],
+                 "agreements": [{"relation": "possible_contradiction", "entity": "Alpha Beta"}]}
+    result = investigate({"id": "opp", "hypothesis": "Alpha Beta connection", "evidence_ids": ["a", "b"]},
+                         documents, tmp_path / "review.sqlite3", "review-thread",
+                         retrieval=retrieval, max_reviews=2)
+    assert result["status"] == "needs_validation"
+    assert result["review_rounds"] == 2
+    assert len([f for f in result["findings"] if f["role"] == "Validator"]) == 2
+    assert result["findings"][0]["result"]["graphrag_paths"] == 1

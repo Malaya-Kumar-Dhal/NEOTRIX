@@ -70,7 +70,12 @@ class DenseMemory:
         if not self.client.collection_exists(self.collection):
             return []
         vector = _encoder().encode([question], normalize_embeddings=True, show_progress_bar=False)[0].tolist()
-        hits = self.client.query_points(self.collection, query=vector, limit=min(10000, max(100, limit * 5)),
+        # Rank the complete indexed window before applying SQLite's authoritative
+        # availability gate. Post-filtering only the top K can hide all older hits.
+        indexed = self.client.count(self.collection).count
+        if indexed == 0:
+            return []
+        hits = self.client.query_points(self.collection, query=vector, limit=min(10000, indexed),
                                         with_payload=True).points
         permitted = {d["id"]: d for d in self.store.list_documents(limit=10000, as_of=as_of)}
         return [{**permitted[hit.payload["document_id"]], "dense_score": hit.score}

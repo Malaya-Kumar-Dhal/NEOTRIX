@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 from . import jobs
 from . import scheduler as source_scheduler
@@ -18,7 +19,18 @@ from .dense_memory import DenseMemory
 from .evaluation import replay_counts
 from .forecast_lab import compare_models
 from .forge import execute_solution
+from .forge_apps import (
+    WorkflowSpec,
+    execute_workflow,
+    export_package,
+    generate_workflow,
+    inspect_dataset,
+    repair_workflow,
+    smoke_test_workflow,
+)
 from .forge_pipeline import SolutionSpec, execute_pipeline
+from .graphrag import explore as explore_graph
+from .graphrag import retrieve as retrieve_graph
 from .historical import snapshot
 from .lineage import trace
 from .models import ForecastRequest, IngestURL, SourceCreate
@@ -200,6 +212,29 @@ def graph():
     return _latest("graph").get("items", {"nodes": [], "edges": []})
 
 
+@app.get("/api/graphrag/explore")
+def graphrag_explore(as_of: str | None = None, node_id: str | None = None,
+                     max_hops: int = 2, limit: int = 100):
+    if not 0 <= max_hops <= 3 or not 1 <= limit <= 200:
+        raise HTTPException(422, "Graph bounds are out of range")
+    try:
+        return explore_graph(get_store(), as_of=as_of, node_id=node_id, max_hops=max_hops, limit=limit)
+    except KeyError as exc:
+        raise HTTPException(404, "Graph node not found") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/graphrag/search")
+def graphrag_search(q: str, as_of: str | None = None, limit: int = 10, max_hops: int = 2):
+    if not 1 <= limit <= 100 or not 1 <= max_hops <= 3:
+        raise HTTPException(422, "Search bounds are out of range")
+    try:
+        return retrieve_graph(get_store(), q, as_of=as_of, limit=limit, max_hops=max_hops)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @app.get("/api/forecasts")
 def forecasts():
     return _latest("forecasts")
@@ -219,14 +254,22 @@ def opportunities():
 
 
 @app.post("/api/council/investigate/{opportunity_id}")
-def investigate_opportunity(opportunity_id: str):
+def investigate_opportunity(opportunity_id: str, as_of: str | None = None, max_reviews: int = 1):
     opportunity = next((item for item in _latest("opportunities").get("items", [])
                         if item["id"] == opportunity_id), None)
     if opportunity is None:
         raise HTTPException(404, "Opportunity not found")
+    if not 1 <= max_reviews <= 2:
+        raise HTTPException(422, "Review budget must be one or two rounds")
     thread_id = str(uuid4())
-    result = investigate(opportunity, get_store().list_documents(limit=10000),
-                         DB_PATH.parent / "council_checkpoints.sqlite3", thread_id)
+    try:
+        documents = get_store().list_documents(limit=10000, as_of=as_of)
+        retrieval = retrieve_graph(get_store(), opportunity.get("hypothesis") or opportunity.get("title", ""),
+                                   as_of=as_of, limit=12)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    result = investigate(opportunity, documents, DB_PATH.parent / "council_checkpoints.sqlite3", thread_id,
+                         retrieval=retrieval, max_reviews=max_reviews)
     get_store().add_artifact("council_investigations", {"opportunity_id": opportunity_id, **result})
     get_store().audit("council_investigated", {"opportunity_id": opportunity_id,
                                                "thread_id": thread_id, "mode": result["mode"]})
@@ -306,6 +349,112 @@ def approve_pipeline(proposal_id: str, rows: list[dict]):
 @app.get("/api/forge/builds")
 def pipeline_builds():
     return [record["payload"] for record in get_store().list_artifacts("pipeline_builds")]
+
+
+class ForgeGenerateRequest(BaseModel):
+    opportunity: dict
+    rows: list[dict] = Field(min_length=1, max_length=10000)
+
+
+def _forge_app(app_id: str) -> dict:
+    records = [r["payload"] for r in get_store().list_artifacts("forge_apps", 10000)
+               if r["payload"]["id"] == app_id]
+    if not records:
+        raise HTTPException(404, "Application not found")
+    return records[0]
+
+
+@app.post("/api/forge/apps/generate")
+def generate_app(request: ForgeGenerateRequest):
+    try:
+        spec = generate_workflow(request.opportunity, request.rows)
+        profile = inspect_dataset(request.rows)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    proposal = {"id": str(uuid4()), "version": 1, "status": "awaiting_approval", "repair_count": 0,
+                "spec": spec.model_dump(), "input_profile": profile,
+                "opportunity": request.opportunity}
+    get_store().add_artifact("forge_apps", proposal)
+    get_store().audit("forge_app_generated", {"id": proposal["id"]})
+    return proposal
+
+
+@app.get("/api/forge/apps")
+def forge_apps():
+    records = [r["payload"] for r in get_store().list_artifacts("forge_apps", 10000)]
+    return list({r["id"]: r for r in reversed(records)}.values())
+
+
+@app.post("/api/forge/apps/{app_id}/approve")
+def approve_app(app_id: str, rows: list[dict]):
+    proposal = _forge_app(app_id)
+    if proposal["status"] != "awaiting_approval":
+        raise HTTPException(409, "Application version is not awaiting approval")
+    get_store().audit("forge_app_approved", {"id": app_id, "version": proposal["version"]})
+    try:
+        spec = WorkflowSpec.model_validate(proposal["spec"])
+        output = execute_workflow(spec, rows)
+        output["automated_test"] = smoke_test_workflow(spec, rows, output)
+    except (ValueError, TypeError, KeyError) as exc:
+        get_store().audit("forge_app_failed", {"id": app_id, "error": str(exc)})
+        repair = repair_workflow(WorkflowSpec.model_validate(proposal["spec"]), rows)
+        detail: dict = {"error": str(exc)}
+        if repair and proposal.get("repair_count", 0) < 2:
+            revised = {**proposal, "version": repair.version, "spec": repair.model_dump(),
+                       "repair_count": proposal.get("repair_count", 0) + 1}
+            get_store().add_artifact("forge_apps", revised)
+            detail["repair_proposal"] = revised
+        raise HTTPException(422, detail) from exc
+    updated = {**proposal, "status": "approved"}
+    get_store().add_artifact("forge_apps", updated)
+    run = {"id": str(uuid4()), "app_id": app_id, "version": proposal["version"], "output": output,
+           "status": "executed"}
+    get_store().add_artifact("forge_app_runs", run)
+    return run
+
+
+@app.post("/api/forge/apps/{app_id}/execute")
+def execute_app(app_id: str, rows: list[dict]):
+    proposal = _forge_app(app_id)
+    if proposal["status"] != "approved":
+        raise HTTPException(409, "Approve this application version before execution")
+    try:
+        output = execute_workflow(WorkflowSpec.model_validate(proposal["spec"]), rows)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+    run = {"id": str(uuid4()), "app_id": app_id, "version": proposal["version"], "output": output,
+           "status": "executed"}
+    get_store().add_artifact("forge_app_runs", run)
+    get_store().audit("forge_app_executed", {"id": app_id, "run_id": run["id"]})
+    return run
+
+
+@app.get("/api/forge/apps/{app_id}/history")
+def app_history(app_id: str):
+    _forge_app(app_id)
+    return [r["payload"] for r in get_store().list_artifacts("forge_app_runs", 10000)
+            if r["payload"]["app_id"] == app_id]
+
+
+@app.post("/api/forge/apps/{app_id}/versions")
+def version_app(app_id: str, spec: WorkflowSpec):
+    previous = _forge_app(app_id)
+    if previous["status"] != "approved":
+        raise HTTPException(409, "Approve the current version first")
+    updated = {**previous, "version": previous["version"] + 1, "status": "awaiting_approval",
+               "spec": spec.model_copy(update={"version": previous["version"] + 1}).model_dump()}
+    get_store().add_artifact("forge_apps", updated)
+    get_store().audit("forge_app_versioned", {"id": app_id, "version": updated["version"]})
+    return updated
+
+
+@app.get("/api/forge/apps/{app_id}/export")
+def export_app(app_id: str):
+    proposal = _forge_app(app_id)
+    if proposal["status"] != "approved":
+        raise HTTPException(409, "Approve the application before export")
+    runs = app_history(app_id)
+    return export_package(WorkflowSpec.model_validate(proposal["spec"]), runs[0]["output"] if runs else {})
 
 
 @app.get("/api/runs")

@@ -37,3 +37,19 @@ def test_dense_memory_persists_and_obeys_availability(tmp_path, monkeypatch):
     assert [item["id"] for item in results] == [early["id"]]
     assert reopened.search("battery", as_of="2024-01-01T12:00:00Z") == []
     reopened.close()
+
+
+def test_dense_cutoff_reaches_beyond_recent_hits(tmp_path, monkeypatch):
+    monkeypatch.setattr(dense_memory, "_encoder", FakeEncoder)
+    store = Store(tmp_path / "cutoff.sqlite3")
+    early = store.add_document({"source": "fixture", "title": "Old", "text": "Old evidence",
+                                "content_hash": "old", "observed_at": "2024-01-01T00:00:00Z",
+                                "ingested_at": "2024-01-02T00:00:00Z"})
+    for index in range(101):
+        store.add_document({"source": "fixture", "title": f"New {index}", "text": "New evidence",
+                            "content_hash": f"new-{index}", "observed_at": "2024-02-01T00:00:00Z",
+                            "ingested_at": "2024-02-02T00:00:00Z"})
+    memory = dense_memory.DenseMemory(store, tmp_path / "vectors")
+    memory.index()
+    assert [d["id"] for d in memory.search("Old evidence", as_of="2024-01-15T00:00:00Z", limit=1)] == [early["id"]]
+    memory.close()
