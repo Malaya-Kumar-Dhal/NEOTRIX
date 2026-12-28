@@ -18,3 +18,7 @@ The first run of `python -m aion.benchmark` on 36 deterministic synthetic record
 The follow-up run of the extended benchmark measured dense and hybrid reciprocal rank of 1.0 for the first relevant document, and the validated FORGE simulation executed successfully. Runtime was 91.025 seconds and Python `tracemalloc` peak was 358.068 MB. These results are diagnostic on a small synthetic fixture. They do not establish real-world signal accuracy or model superiority. Recall@5 uses eight relevant documents as denominator, so 0.625 means five relevant documents occupied all five returned slots.
 
 Reproduce with `$env:PYTHONPATH='backend'; .\.venv\Scripts\python.exe -m aion.benchmark`. Public historical datasets, false-positive rate with a defensible universe, detection lead time, interval coverage, link prediction, ablations, and browser execution benchmarks remain open.
+
+## Live browser verification
+
+With the FastAPI and Vite development servers running locally, `npm run test:e2e` passed two Playwright tests. The tests visited all fifteen workstation sections and saved a FORGE proposal, approved it, and displayed its computed aggregation. Screenshots from the running application are in `frontend/screenshots/`: `intelligence-overview.png`, `forge-studio.png`, and `forge-executed.png`. These are route and workflow smoke tests, not complete interaction coverage for every page.
