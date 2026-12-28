@@ -30,6 +30,12 @@ class ForecastRequest(BaseModel):
     min_train: int = Field(default=6, ge=3, le=120)
 
 
+class ScenarioRequest(BaseModel):
+    counts: list[float] = Field(min_length=9, max_length=240)
+    horizon: int = Field(default=3, ge=1, le=6)
+    draws: int = Field(default=500, ge=100, le=2000)
+
+
 class SourceCreate(BaseModel):
     url: str
     name: str = Field(min_length=1, max_length=200)

@@ -20,3 +20,22 @@ def test_temporal_cluster_identity_and_evidence(monkeypatch):
     second = temporal_clusters.discover_clusters(docs, first)
     assert {item["id"] for item in second} == {item["id"] for item in first}
     assert all(item["lifecycle"] == "stable" for item in second)
+
+
+def test_cluster_dormancy_revival_and_explainable_support(monkeypatch):
+    monkeypatch.setattr(temporal_clusters, "_encoder", Encoder)
+    battery = [{"id": f"b{i}", "source": f"source{i}", "title": "Battery cell", "text": "Battery",
+                "published_at": f"2025-01-0{i+1}T00:00:00Z", "metadata": {"domain": "energy"}}
+               for i in range(2)]
+    solar = [{"id": f"s{i}", "source": f"other{i}", "title": "Solar panel", "text": "Solar",
+              "published_at": f"2025-02-0{i+1}T00:00:00Z", "metadata": {"domain": "materials"}}
+             for i in range(2)]
+    first = temporal_clusters.discover_clusters(battery + solar)
+    second = temporal_clusters.discover_clusters(battery, first)
+    dormant = next(item for item in second if item["label"] == "solar")
+    assert dormant["lifecycle"] == "dormant"
+    third = temporal_clusters.discover_clusters(battery + solar, second)
+    revived = next(item for item in third if item["label"] == "solar")
+    assert revived["id"] == dormant["id"] and revived["lifecycle"] == "revival"
+    assert revived["independent_corroboration"] > 0
+    assert "semantic_drift" in revived

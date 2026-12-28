@@ -1,0 +1,283 @@
+{
+  "dataset": "Hacker News Algolia public story metadata",
+  "fetched_at": "2026-12-28T14:37:56.787503+00:00",
+  "ground_truth_rule": {
+    "future_months": 4,
+    "minimum_future_posts": 8,
+    "minimum_growth_ratio": 2.0,
+    "baseline_months": 4
+  },
+  "scenarios": [
+    {
+      "scenario": "chatgpt_2022",
+      "cutoff": "2022-12",
+      "records": 4411,
+      "registration": "initial_preregistration",
+      "labels": [
+        {
+          "phrase": "chatgpt",
+          "term": "chatgpt",
+          "prior_posts": 2,
+          "future_posts": 3337,
+          "ground_truth_emerged": true,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": false
+        },
+        {
+          "phrase": "postgresql",
+          "term": "postgresql",
+          "prior_posts": 106,
+          "future_posts": 105,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        },
+        {
+          "phrase": "kubernetes",
+          "term": "kubernetes",
+          "prior_posts": 250,
+          "future_posts": 214,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        }
+      ],
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "false_positive_rate": 1.0,
+      "confusion": {
+        "tp": 1,
+        "fp": 2,
+        "fn": 0,
+        "tn": 0
+      },
+      "keyword_baseline": {
+        "rule": "at least five posts in prior four months",
+        "confusion": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 1,
+          "tn": 0
+        }
+      },
+      "forecast": {
+        "windows": 4,
+        "mae": 409.3904,
+        "rmse": 504.0881771725012,
+        "interval_coverage": 0.75,
+        "naive_mae": 390.75,
+        "selected_models": [
+          "arima",
+          "naive",
+          "xgboost",
+          "xgboost"
+        ]
+      }
+    },
+    {
+      "scenario": "vector_database_2023",
+      "cutoff": "2023-05",
+      "records": 1171,
+      "registration": "initial_preregistration",
+      "labels": [
+        {
+          "phrase": "vector database",
+          "term": "vector",
+          "prior_posts": 32,
+          "future_posts": 80,
+          "ground_truth_emerged": true,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        },
+        {
+          "phrase": "postgresql",
+          "term": "postgresql",
+          "prior_posts": 126,
+          "future_posts": 166,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        },
+        {
+          "phrase": "kubernetes",
+          "term": "kubernetes",
+          "prior_posts": 236,
+          "future_posts": 191,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        }
+      ],
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "false_positive_rate": 1.0,
+      "confusion": {
+        "tp": 1,
+        "fp": 2,
+        "fn": 0,
+        "tn": 0
+      },
+      "keyword_baseline": {
+        "rule": "at least five posts in prior four months",
+        "confusion": {
+          "tp": 1,
+          "fp": 2,
+          "fn": 0,
+          "tn": 0
+        }
+      },
+      "forecast": {
+        "windows": 4,
+        "mae": 4.1377749999999995,
+        "rmse": 5.092002114345594,
+        "interval_coverage": 0.5,
+        "naive_mae": 4.0,
+        "selected_models": [
+          "naive",
+          "xgboost",
+          "xgboost",
+          "xgboost"
+        ]
+      }
+    },
+    {
+      "scenario": "ai_agents_2023",
+      "cutoff": "2023-12",
+      "records": 1256,
+      "registration": "initial_preregistration",
+      "labels": [
+        {
+          "phrase": "ai agents",
+          "term": "agents",
+          "prior_posts": 43,
+          "future_posts": 47,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        },
+        {
+          "phrase": "postgresql",
+          "term": "postgresql",
+          "prior_posts": 169,
+          "future_posts": 186,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        },
+        {
+          "phrase": "kubernetes",
+          "term": "kubernetes",
+          "prior_posts": 196,
+          "future_posts": 191,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        }
+      ],
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "false_positive_rate": 1.0,
+      "confusion": {
+        "tp": 0,
+        "fp": 3,
+        "fn": 0,
+        "tn": 0
+      },
+      "keyword_baseline": {
+        "rule": "at least five posts in prior four months",
+        "confusion": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 0,
+          "tn": 0
+        }
+      },
+      "forecast": {
+        "windows": 4,
+        "mae": 3.800375,
+        "rmse": 4.335731793769075,
+        "interval_coverage": 0.25,
+        "naive_mae": 3.75,
+        "selected_models": [
+          "holt",
+          "holt",
+          "lightgbm",
+          "arima"
+        ]
+      }
+    },
+    {
+      "scenario": "stable_diffusion_2022_exploratory",
+      "cutoff": "2022-08",
+      "records": 1565,
+      "registration": "exploratory_added_after_initial_results",
+      "labels": [
+        {
+          "phrase": "stable diffusion",
+          "term": "diffusion",
+          "prior_posts": 0,
+          "future_posts": 508,
+          "ground_truth_emerged": true,
+          "radar_detected_at_cutoff": false,
+          "keyword_baseline_detected": false
+        },
+        {
+          "phrase": "postgresql",
+          "term": "postgresql",
+          "prior_posts": 153,
+          "future_posts": 106,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        },
+        {
+          "phrase": "kubernetes",
+          "term": "kubernetes",
+          "prior_posts": 244,
+          "future_posts": 250,
+          "ground_truth_emerged": false,
+          "radar_detected_at_cutoff": true,
+          "keyword_baseline_detected": true
+        }
+      ],
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": null,
+      "false_positive_rate": 1.0,
+      "confusion": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 1,
+        "tn": 0
+      },
+      "keyword_baseline": {
+        "rule": "at least five posts in prior four months",
+        "confusion": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 1,
+          "tn": 0
+        }
+      },
+      "forecast": {
+        "windows": 4,
+        "mae": 123.8995,
+        "rmse": 135.54802954119253,
+        "interval_coverage": 0.5,
+        "naive_mae": 87.5,
+        "selected_models": [
+          "arima",
+          "arima",
+          "naive",
+          "lightgbm"
+        ]
+      }
+    }
+  ],
+  "runtime_seconds": 44.765,
+  "python_peak_memory_mb": 50.489,
+  "limitations": "Current search index is not an archival snapshot; exact title phrase filter; query-restricted universe."
+}

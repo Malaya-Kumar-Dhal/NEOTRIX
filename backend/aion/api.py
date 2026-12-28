@@ -17,7 +17,7 @@ from .connectors import PROVIDERS, ingest_connector
 from .council_graph import investigate
 from .dense_memory import DenseMemory
 from .evaluation import replay_counts
-from .forecast_lab import compare_models
+from .forecast_lab import compare_models, simulate_scenarios
 from .forge import execute_solution
 from .forge_apps import (
     WorkflowSpec,
@@ -33,7 +33,7 @@ from .graphrag import explore as explore_graph
 from .graphrag import retrieve as retrieve_graph
 from .historical import snapshot
 from .lineage import trace
-from .models import ForecastRequest, IngestURL, SourceCreate
+from .models import ForecastRequest, IngestURL, ScenarioRequest, SourceCreate
 from .orchestrator import run_analysis
 from .perception import ingest_bytes, ingest_url
 from .registry import capabilities
@@ -207,6 +207,11 @@ def clusters():
     return _latest("clusters")
 
 
+@app.get("/api/stream/clusters")
+def stream_clusters():
+    return _latest("stream_clusters")
+
+
 @app.get("/api/graph")
 def graph():
     return _latest("graph").get("items", {"nodes": [], "edges": []})
@@ -244,6 +249,14 @@ def forecasts():
 def compare_forecast(request: ForecastRequest):
     try:
         return compare_models(request.counts, min_train=request.min_train)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/forecast/scenarios")
+def forecast_scenarios(request: ScenarioRequest):
+    try:
+        return simulate_scenarios(request.counts, horizon=request.horizon, draws=request.draws)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 

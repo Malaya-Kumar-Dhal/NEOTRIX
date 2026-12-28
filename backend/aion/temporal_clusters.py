@@ -34,6 +34,8 @@ def discover_clusters(documents: list[dict], previous: list[dict] | None = None,
         growth = rates[-1] - rates[-2] if len(rates) > 1 else 0.0
         coherence = float(np.mean(vectors[indices] @ centroid))
         source_count = len({d["source"] for d in members})
+        domains = {str(d.get("metadata", {}).get("domain")) for d in members
+                   if d.get("metadata", {}).get("domain")}
         novelty = 1 - len(members) / len(dated)
         change_point = False
         if len(rates) >= 4:
@@ -50,8 +52,15 @@ def discover_clusters(documents: list[dict], previous: list[dict] | None = None,
                        "monthly_counts": dict(sorted(monthly.items())),
                        "monthly_source_volume": dict(sorted(volume.items())),
                        "source_diversity": source_count, "coherence": round(coherence, 4),
+                       "independent_corroboration": round(min(1.0, source_count / 3), 4),
+                       "domain_diversity": len(domains),
+                       "cross_domain_convergence": len(domains) >= 2,
                        "growth": round(growth, 4), "novelty": round(novelty, 4),
                        "change_point": change_point,
+                       "confidence_components": {"coherence": round(coherence, 4),
+                                                 "source_corroboration": round(min(1.0, source_count / 3), 4),
+                                                 "normalized_growth": round(max(0, growth), 4),
+                                                 "change_point": change_point},
                        "score": round(100 * (.3 * max(0, growth) + .25 * coherence + .2 * novelty
                                               + .15 * min(1, source_count / 3) + .1 * change_point), 2),
                        "first_seen": min(d.get("published_at") or d["observed_at"] for d in members),
@@ -59,6 +68,7 @@ def discover_clusters(documents: list[dict], previous: list[dict] | None = None,
                        "method": "BGE embeddings; HDBSCAN; monthly volume normalization; PELT",
                        "lifecycle": "birth"})
     old = [item for item in (previous or []) if item.get("centroid")]
+    matched_old = set()
     if old and groups:
         similarity = np.array([[float(np.dot(a["centroid"], b["centroid"]))
                                 for b in groups] for a in old])
@@ -67,10 +77,22 @@ def discover_clusters(documents: list[dict], previous: list[dict] | None = None,
             if similarity[row, col] < 0.78:
                 continue
             prior, current = old[row], groups[col]
+            matched_old.add(row)
             current["id"] = prior["id"]
             current["centroid_similarity"] = round(float(similarity[row, col]), 4)
+            current["semantic_drift"] = round(1 - float(similarity[row, col]), 4)
             current["lifecycle"] = ("revival" if prior.get("lifecycle") == "dormant" else
                                     "growth" if len(current["evidence_ids"]) > len(prior["evidence_ids"]) else
                                     "decline" if len(current["evidence_ids"]) < len(prior["evidence_ids"]) else
                                     "stable")
+        for col, current in enumerate(groups):
+            related = [old[row]["id"] for row in range(len(old)) if similarity[row, col] >= .78]
+            if len(related) > 1:
+                current["merged_from"] = sorted(set(related) - {current["id"]})
+            if current["lifecycle"] == "birth" and related:
+                current["split_from"] = related[0]
+    for row, prior in enumerate(old):
+        if row not in matched_old and prior.get("missing_runs", 0) < 2:
+            groups.append({**prior, "lifecycle": "dormant", "missing_runs": prior.get("missing_runs", 0) + 1,
+                           "score": 0, "method": prior.get("method", "BGE embeddings; HDBSCAN")})
     return sorted(groups, key=lambda item: -item["score"])

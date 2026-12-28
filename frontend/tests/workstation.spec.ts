@@ -45,3 +45,12 @@ test('FORGE generated application approval and rerun compute outputs', async ({ 
   await expect(page.getByRole('heading', { name: 'Execution history' })).toBeVisible()
   await page.screenshot({ path: 'screenshots/forge-executed.png', fullPage: true })
 })
+
+test('forecast laboratory compares models and simulates scenarios', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5173/')
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Forecast laboratory' }).click()
+  await page.getByRole('button', { name: 'Compare models' }).click()
+  await expect(page.getByRole('heading', { name: /Selected model:/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Simulate scenarios' }).click()
+  await expect(page.getByRole('heading', { name: 'Adverse, baseline and favorable paths' })).toBeVisible()
+})

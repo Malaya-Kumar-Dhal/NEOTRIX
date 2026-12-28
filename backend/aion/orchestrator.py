@@ -11,6 +11,7 @@ from .forge import construct_solutions
 from .nexus import build_graph
 from .oracle import forecast_signals
 from .radar import detect_signals, match_cluster_lifecycle
+from .stream_density import update_stream
 from .synthesis import discover_opportunities
 from .temporal_clusters import discover_clusters
 
@@ -27,10 +28,12 @@ def run_analysis(store, checkpoint: Callable[[str], None] | None = None) -> dict
         memory.close()
     previous = store.list_artifacts('signals')
     old_signals = previous[0]['payload'].get('items', []) if previous else []
-    signals = match_cluster_lifecycle(old_signals, detect_signals(documents))
     checkpoint("clustering")
     previous_clusters = store.list_artifacts('clusters', 1)
     clusters = discover_clusters(documents, previous_clusters[0]['payload']['items'] if previous_clusters else [])
+    previous_stream = store.list_artifacts('stream_clusters', 1)
+    stream = update_stream(documents, previous_stream[0]['payload']['state'] if previous_stream else None)
+    signals = match_cluster_lifecycle(old_signals, detect_signals(documents) + stream['clusters'])
     checkpoint("graph")
     graph = build_graph(documents)
     checkpoint("forecasting")
@@ -47,9 +50,15 @@ def run_analysis(store, checkpoint: Callable[[str], None] | None = None) -> dict
                         ('opportunities', opportunities), ('solutions', solutions)]:
         checkpoint(f"persisting_{kind}")
         store.add_artifact(kind, {'run_id': run_id, 'created_at': timestamp, 'items': items})
+    store.add_artifact('stream_clusters', {'run_id': run_id, 'created_at': timestamp,
+                                           'items': stream['clusters'], 'state': stream['state'],
+                                           'indexed_new': stream['indexed_new'],
+                                           'dropped_due_to_capacity': stream['dropped_due_to_capacity']})
     summary = {'id': run_id, 'created_at': timestamp, 'documents': len(documents),
                'vectors_indexed': vector_status['indexed'], 'vectors_available': vector_status['available'],
                'signals': len(signals), 'clusters': len(clusters), 'nodes': len(graph['nodes']), 'edges': len(graph['edges']),
+               'stream_clusters': len(stream['clusters']), 'stream_documents_indexed': stream['indexed_new'],
+               'stream_documents_dropped': stream['dropped_due_to_capacity'],
                'forecasts': len(forecasts), 'opportunities': len(opportunities), 'solutions': 0,
                'solution_proposals': len(solutions),
                'analysis_limit': 10000, 'truncated': store.count_documents() > len(documents)}

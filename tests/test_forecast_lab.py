@@ -1,5 +1,5 @@
 import pytest
-from aion.forecast_lab import compare_models
+from aion.forecast_lab import compare_models, simulate_scenarios
 
 
 def test_walk_forward_selection_and_intervals():
@@ -25,3 +25,15 @@ def test_short_and_invalid_series_rejected():
         compare_models([1, 2, 3])
     with pytest.raises(ValueError):
         compare_models([1, 2, -1, 4, 5, 6, 7])
+
+
+def test_bounded_scenarios_are_reproducible_and_ordered():
+    counts = [2, 3, 2, 4, 3, 5, 4, 6, 5, 7, 6, 8]
+    first = simulate_scenarios(counts, horizon=3, draws=100, models=("naive", "mean"))
+    second = simulate_scenarios(counts, horizon=3, draws=100, models=("naive", "mean"))
+    assert first["scenarios"] == second["scenarios"]
+    assert len(first["scenarios"]) == 3
+    assert all(x["adverse"] <= x["favorable"] for x in first["scenarios"])
+    assert set(first["sensitivity"]) == {"last_three_minus_10pct", "last_three_plus_10pct"}
+    with pytest.raises(ValueError):
+        simulate_scenarios(counts, horizon=7, models=("naive",))

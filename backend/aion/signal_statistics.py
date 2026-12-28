@@ -73,9 +73,10 @@ def density_anomalies(rates: list[float]) -> dict | None:
         return None
     values = np.asarray(rates).reshape(-1, 1)
     isolation = IsolationForest(random_state=42, contamination="auto").fit_predict(values)
-    lof = LocalOutlierFactor(n_neighbors=min(5, len(rates) - 1)).fit_predict(values)
+    lof = (LocalOutlierFactor(n_neighbors=min(5, len(rates) - 1)).fit_predict(values)
+           if len(np.unique(values)) >= 3 else None)
     return {"latest_isolation_forest": bool(isolation[-1] == -1),
-            "latest_lof": bool(lof[-1] == -1)}
+            "latest_lof": bool(lof[-1] == -1) if lof is not None else None}
 
 
 def hawkes_fit(event_times: list[float]) -> dict | None:

@@ -20,7 +20,8 @@ def _date(doc: dict) -> str:
     return (doc.get('published_at') or doc.get('observed_at') or doc.get('ingested_at') or '')[:10]
 
 
-def detect_signals(documents: list[dict], *, min_docs: int = 2, max_signals: int = 30) -> list[dict]:
+def detect_signals(documents: list[dict], *, min_docs: int = 2, max_signals: int = 30,
+                   candidate_terms: set[str] | None = None) -> list[dict]:
     """Cluster documents by informative terms, then score recent activity per source volume.
 
     The denominator uses all observations in each period, preventing ingest volume
@@ -35,8 +36,11 @@ def detect_signals(documents: list[dict], *, min_docs: int = 2, max_signals: int
     df = Counter(t for _, ts in records for t in ts)
     # Rare and singleton terms cannot independently establish a signal.
     candidates = [t for t, count in df.items() if count >= min_docs and count <= max(2, int(len(records) * .8))]
+    if candidate_terms is not None:
+        candidates = [t for t in candidates if t in candidate_terms]
     if not candidates and len(records) >= min_docs:
-        candidates = [t for t, _ in df.most_common(10) if df[t] >= min_docs]
+        candidates = [t for t, _ in df.most_common(10) if df[t] >= min_docs and
+                      (candidate_terms is None or t in candidate_terms)]
     volume = Counter(_date(d)[:7] for d, _ in records)
     grouped: list[dict] = []
     for term in candidates:

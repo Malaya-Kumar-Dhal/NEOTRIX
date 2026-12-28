@@ -31,6 +31,24 @@ def test_generated_application_reexecutes_new_inputs(title, rows, expected):
     assert second["input_profile"]["rows"] == len(rows)
 
 
+@pytest.mark.parametrize("title,rows,expected", [
+    ("Classify churn", [{"usage": i, "churn": i % 2} for i in range(18)], "classification"),
+    ("Segment cohorts", [{"x": i, "y": i % 3} for i in range(12)], "clustering"),
+    ("Compare groups", [{"group": "A" if i < 6 else "B", "value": i + 1} for i in range(12)], "hypothesis_test"),
+    ("Efficiency ratio", [{"input": i + 1, "output": 2 * i + 1} for i in range(10)], "feature_ratio"),
+    ("Uncertainty simulation", [{"value": i + 1} for i in range(10)], "simulation"),
+])
+def test_five_additional_generated_applications(title, rows, expected):
+    spec = generate_workflow({"title": title}, rows)
+    assert spec.nodes[2].op == expected
+    assert spec.nodes[-2].op == "visualize"
+    first = execute_workflow(spec, rows)
+    new_rows = list(reversed(rows))
+    second = execute_workflow(spec, new_rows)
+    assert first["nodes"][2]["status"] == second["nodes"][2]["status"] == "completed"
+    assert first["table"] and second["table"]
+
+
 def test_composer_labels_local_mode_without_credentials(monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     spec, mode = compose_workflow({"title": "Anomaly screening"}, [{"x": i} for i in range(8)])

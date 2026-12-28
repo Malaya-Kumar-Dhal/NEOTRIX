@@ -1,0 +1,14 @@
+[
+  {"month": 1, "count": 2},
+  {"month": 2, "count": 3},
+  {"month": 3, "count": 2},
+  {"month": 4, "count": 4},
+  {"month": 5, "count": 3},
+  {"month": 6, "count": 5},
+  {"month": 7, "count": 4},
+  {"month": 8, "count": 6},
+  {"month": 9, "count": 5},
+  {"month": 10, "count": 7},
+  {"month": 11, "count": 6},
+  {"month": 12, "count": 8}
+]

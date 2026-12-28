@@ -8,4 +8,6 @@ if errorlevel 1 exit /b 1
 if errorlevel 1 exit /b 1
 cd frontend
 call npm run build
+if errorlevel 1 exit /b 1
+if /I "%~1"=="--e2e" call npm run test:e2e
 exit /b %errorlevel%

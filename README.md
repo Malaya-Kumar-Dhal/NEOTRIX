@@ -6,6 +6,8 @@ AION is a local-first temporal intelligence workbench. Upload dated source mater
 
 Requirements: Python 3.12 and Node.js 20 or newer.
 
+For a packaged checkout, run `SETUP_AION.bat` once, `VERIFY_AION.bat` to check the installation, and `START_AION.bat` to open the local API and UI servers. Then open `http://127.0.0.1:5173/`.
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.lock.txt
@@ -48,4 +50,18 @@ cd frontend
 npm run build
 ```
 
-The CPU-only baseline uses deterministic local analysis and sparse hybrid retrieval. The registry reports optional BGE and Groq availability, but this release does not run those models. The requested full platform is not yet implemented: persistent Qdrant embeddings, image understanding, streaming density clustering, learned forecasting, agent checkpoints, optimization, and interactive graph playback remain future work. Scores and forecasts are exploratory and preserve their cited evidence and method in the stored artifacts.
+The local analysis uses persistent Qdrant/BGE embeddings, HDBSCAN and incremental semantic clusters, walk-forward forecasts, a checkpointed ten-role Council, and approved compositional FORGE workflows. BGE downloads lazily on first indexing. The workstation has fifteen pages; scores and forecasts remain exploratory and preserve cited evidence and methods.
+
+`examples/sample_evidence.csv` can be uploaded through **Import source**. `examples/forge_forecast_rows.json` can be pasted into FORGE Studio for a small forecast workflow. Use a fresh database for examples if you want to keep them separate from existing evidence.
+
+## Council and FORGE
+
+Select an opportunity on the AI Council page to run a bounded investigation. Findings, evidence IDs, conclusions and review rounds are persisted. Without `GROQ_API_KEY`, the Strategist uses a labelled deterministic fallback. To test Groq, set `GROQ_API_KEY` in the API process environment, optionally set `GROQ_MODEL` (default `openai/gpt-oss-120b`), restart the API, then investigate an opportunity and inspect `mode` in `/api/council/investigations`. Do not put the key in repository files.
+
+The FORGE Studio inspects input rows and the chosen opportunity, proposes a typed operator DAG, and waits for explicit approval before construction. Approved applications can run on new rows, keep version and execution history, and export a ZIP containing the reviewed workflow and a runner. A configured Groq model may propose a DAG; all plans still pass typed validation and the same approval boundary.
+
+## Historical diagnostics and release
+
+`python -m aion.public_benchmark --fetch` fetches a bounded public Hacker News story metadata dataset using three initial scenarios, one labelled exploratory scenario, and the ground-truth rule fixed in source. The cache stores title token bags, IDs and timestamps; it does not store full stories. Run without `--fetch` to reproduce evaluation from the cached dataset. Results are diagnostic because the current search index is not an archival snapshot. See `EVALUATION_REPORT.md` for measured scope and limits.
+
+Run `powershell -ExecutionPolicy Bypass -File .\PACKAGE_AION.ps1` to build a source release ZIP from an allowlist. The package excludes `.venv`, `node_modules`, caches, credentials and the local SQLite database. Extract the ZIP, run `SETUP_AION.bat`, `VERIFY_AION.bat`, then `START_AION.bat`. `VERIFY_AION.bat --e2e` additionally runs Playwright when the API and UI are already serving locally.
