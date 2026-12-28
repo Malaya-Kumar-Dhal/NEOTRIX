@@ -24,6 +24,20 @@ def _day(value: object):
         return None
 
 
+def _available_day(document: Mapping[str, object]):
+    publication = _day(document.get("published_at"))
+    if publication is None:
+        return None
+    dates = [publication]
+    for field in ("observed_at", "ingested_at", "available_at"):
+        if document.get(field):
+            parsed = _day(document[field])
+            if parsed is None:
+                return None
+            dates.append(parsed)
+    return max(dates)
+
+
 def replay_counts(
     documents: Iterable[Mapping[str, object]],
     *,
@@ -38,7 +52,7 @@ def replay_counts(
     """
     if horizon_days < 1 or min_history_days < 1:
         raise ValueError("window sizes must be positive")
-    dates = [_day(d.get("published_at")) for d in documents]
+    dates = [_available_day(d) for d in documents]
     counts = Counter(day for day in dates if day is not None)
     if not counts:
         return {"windows": 0, "mae": None, "rmse": None, "baseline_mae": None, "undated": len(dates)}
