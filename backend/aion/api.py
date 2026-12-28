@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from functools import lru_cache
 from typing import Annotated
+from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,7 @@ from .config import DB_PATH, MAX_UPLOAD_BYTES
 from .dense_memory import DenseMemory
 from .forecast_lab import compare_models
 from .forge import execute_solution
+from .forge_pipeline import SolutionSpec, execute_pipeline
 from .lineage import trace
 from .models import ForecastRequest, IngestURL, SourceCreate
 from .orchestrator import run_analysis
@@ -172,6 +174,43 @@ def approve_solution(solution_id: str):
     store.add_artifact("solution_builds", build)
     store.audit("solution_executed", {"solution_id": solution_id, "evidence_ids": execution["evidence_ids"]})
     return build
+
+
+@app.post("/api/forge/proposals")
+def propose_pipeline(spec: SolutionSpec):
+    proposal = {"id": str(uuid4()), "spec": spec.model_dump(), "status": "awaiting_approval"}
+    get_store().add_artifact("pipeline_proposals", proposal)
+    get_store().audit("pipeline_proposed", {"id": proposal["id"]})
+    return proposal
+
+
+@app.get("/api/forge/proposals")
+def pipeline_proposals():
+    return [record["payload"] for record in get_store().list_artifacts("pipeline_proposals")]
+
+
+@app.post("/api/forge/proposals/{proposal_id}/approve")
+def approve_pipeline(proposal_id: str, rows: list[dict]):
+    proposal = next((record["payload"] for record in get_store().list_artifacts("pipeline_proposals")
+                     if record["payload"]["id"] == proposal_id), None)
+    if proposal is None:
+        raise HTTPException(404, "Pipeline proposal not found")
+    store = get_store()
+    store.audit("pipeline_approved", {"id": proposal_id})
+    try:
+        output = execute_pipeline(SolutionSpec.model_validate(proposal["spec"]), rows)
+    except (ValueError, TypeError) as exc:
+        store.audit("pipeline_failed", {"id": proposal_id, "error": str(exc)})
+        raise HTTPException(422, str(exc)) from exc
+    build = {"id": str(uuid4()), "proposal_id": proposal_id, "status": "executed", "output": output}
+    store.add_artifact("pipeline_builds", build)
+    store.audit("pipeline_executed", {"id": proposal_id, "build_id": build["id"]})
+    return build
+
+
+@app.get("/api/forge/builds")
+def pipeline_builds():
+    return [record["payload"] for record in get_store().list_artifacts("pipeline_builds")]
 
 
 @app.get("/api/runs")

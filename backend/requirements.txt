@@ -20,3 +20,5 @@ ruptures>=1.1.10,<2
 statsmodels>=0.15,<1
 xgboost>=3.5,<4
 lightgbm>=4.7,<5
+polars>=2.2,<3
+optuna>=5.1,<6
