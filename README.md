@@ -34,6 +34,8 @@ Open `http://localhost:5173`. API documentation is at `http://127.0.0.1:8000/doc
 
 Remote public feed and API ingestion is available through `POST /api/ingest/url` with `{ "url": "https://..." }`. Register a source for background polling with `POST /api/sources` using `{ "url": "https://...", "name": "Source name", "interval_seconds": 900 }`; polling resumes when the API restarts. The system stores ingestion failures as dead letters. Historical document lookup uses `/api/documents?as_of=<UTC timestamp>` and `/api/changes?days=30`. `/api/lineage?evidence_ids=<comma-separated IDs>` resolves citations, and `/api/models` reports available local and optional model capabilities.
 
+Named research connectors are available at `POST /api/connectors/{provider}/ingest?q=<query>&limit=20` for `arxiv`, `openalex`, `crossref`, `hackernews`, `github`, and `gdelt`. Sources may enforce rate limits or other access restrictions. `POST /api/memory/index` lazily downloads the configured BGE model and persists new document vectors in local Qdrant; `/api/memory/search?q=<query>&as_of=<UTC timestamp>` searches them.
+
 ## Verify
 
 ```powershell

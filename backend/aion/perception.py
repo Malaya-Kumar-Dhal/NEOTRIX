@@ -1,4 +1,5 @@
 """Bounded ingestion with provenance, exact deduplication and dead letters."""
+import asyncio
 import csv
 import hashlib
 import io
@@ -134,7 +135,7 @@ def ingest_bytes(store: Store, filename: str, data: bytes, source: str | None = 
     return output
 
 
-async def ingest_url(store: Store, url: str, source: str | None = None) -> list[dict]:
+async def download_public(url: str) -> tuple[bytes, str]:
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"}:
         raise ValueError("Only HTTP(S) URLs are accepted")
@@ -150,16 +151,29 @@ async def ingest_url(store: Store, url: str, source: str | None = None) -> list[
         async def close(self):
             return None
     connector = aiohttp.TCPConnector(resolver=PinnedResolver(), use_dns_cache=False)
-    async with aiohttp.ClientSession(connector=connector, timeout=aiohttp.ClientTimeout(total=15), headers={"User-Agent": "AION/0.1 research client"}) as client:  # noqa: SIM117
-        async with client.get(url, allow_redirects=False) as response:
-            response.raise_for_status()
-            chunks, size = [], 0
-            async for chunk in response.content.iter_chunked(65536):
-                size += len(chunk)
-                if size > 20 * 1024 * 1024:
-                    raise ValueError("Remote response exceeds 20 MB")
-                chunks.append(chunk)
-            data = b"".join(chunks)
-            media = response.headers.get("content-type", "").lower()
+    async with aiohttp.ClientSession(connector=connector, timeout=aiohttp.ClientTimeout(total=15), headers={"User-Agent": "AION/0.1 research client"}) as client:
+        for attempt in range(3):
+            async with client.get(url, allow_redirects=False) as response:
+                if response.status in {429, 503} and attempt < 2:
+                    retry_after = response.headers.get("Retry-After", "1")
+                    delay = min(5, max(1, int(retry_after))) if retry_after.isdigit() else 1
+                else:
+                    response.raise_for_status()
+                    chunks, size = [], 0
+                    async for chunk in response.content.iter_chunked(65536):
+                        size += len(chunk)
+                        if size > 20 * 1024 * 1024:
+                            raise ValueError("Remote response exceeds 20 MB")
+                        chunks.append(chunk)
+                    data = b"".join(chunks)
+                    media = response.headers.get("content-type", "").lower()
+                    break
+            await asyncio.sleep(delay)
     suffix = ".rss" if ("xml" in media or "rss" in media or "atom" in media) else ".json" if "json" in media else ".txt"
+    return data, suffix
+
+
+async def ingest_url(store: Store, url: str, source: str | None = None) -> list[dict]:
+    data, suffix = await download_public(url)
+    parsed = urlparse(url)
     return ingest_bytes(store, parsed.path.rsplit("/", 1)[-1] + suffix, data, source or url)

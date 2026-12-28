@@ -11,6 +11,7 @@ from . import scheduler as source_scheduler
 from .chronos import changes
 from .chronos import query as memory_query
 from .config import DB_PATH, MAX_UPLOAD_BYTES
+from .connectors import PROVIDERS, ingest_connector
 from .council_graph import investigate
 from .dense_memory import DenseMemory
 from .evaluation import replay_counts
@@ -67,6 +68,24 @@ async def ingest_remote(request: IngestURL):
         return {"records": len(docs), "inserted": sum(d["inserted"] for d in docs), "documents": docs}
     except Exception as exc:
         get_store().dead_letter(request.url, str(exc), request.url)
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/api/connectors")
+def connectors():
+    return sorted(PROVIDERS)
+
+
+@app.post("/api/connectors/{provider}/ingest")
+async def ingest_named_connector(provider: str, q: str, limit: int = 20):
+    if provider not in PROVIDERS:
+        raise HTTPException(404, "Unknown connector")
+    try:
+        documents = await ingest_connector(get_store(), provider, q, limit)
+        return {"records": len(documents), "inserted": sum(d["inserted"] for d in documents),
+                "documents": documents}
+    except Exception as exc:
+        get_store().dead_letter(provider, str(exc), q)
         raise HTTPException(400, str(exc)) from exc
 
 
