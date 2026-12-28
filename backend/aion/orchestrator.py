@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from .council import verify_opportunities
-from .forge import construct_solutions, execute_solution
+from .forge import construct_solutions
 from .nexus import build_graph
 from .oracle import forecast_signals
 from .radar import detect_signals, match_cluster_lifecycle
@@ -21,9 +21,8 @@ def run_analysis(store) -> dict:
     forecasts = forecast_signals(signals)
     opportunities = verify_opportunities(discover_opportunities(signals, graph), documents)
     solutions = construct_solutions(opportunities)
-    for solution in solutions:
-        solution['execution'] = execute_solution(solution, documents)
-        solution['status'] = 'executed'
+    # Specifications are reviewable proposals. Execution requires an explicit
+    # approval through the FORGE API, recorded separately in the audit trail.
     run_id = str(uuid4())
     timestamp = datetime.now(UTC).isoformat()
     for kind, items in [('signals', signals), ('graph', graph), ('forecasts', forecasts),
@@ -31,7 +30,8 @@ def run_analysis(store) -> dict:
         store.add_artifact(kind, {'run_id': run_id, 'created_at': timestamp, 'items': items})
     summary = {'id': run_id, 'created_at': timestamp, 'documents': len(documents),
                'signals': len(signals), 'nodes': len(graph['nodes']), 'edges': len(graph['edges']),
-               'forecasts': len(forecasts), 'opportunities': len(opportunities), 'solutions': len(solutions),
+               'forecasts': len(forecasts), 'opportunities': len(opportunities), 'solutions': 0,
+               'solution_proposals': len(solutions),
                'analysis_limit': 10000, 'truncated': store.count_documents() > len(documents)}
     store.add_artifact('runs', summary)
     store.audit('analysis_completed', summary)

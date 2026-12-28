@@ -28,8 +28,9 @@ Open `http://localhost:5173`. API documentation is at `http://127.0.0.1:8000/doc
 ## Workflow
 
 1. Upload a CSV, Excel, JSON, JSONL, Parquet, TXT, Markdown, PDF, RSS, or Atom file. Each normalized record retains its source, observation and ingestion times; absent publication times stay null.
-2. Run analysis. RADAR scores term cohorts against monthly source volume; NEXUS constructs evidence-backed co-occurrence edges, centrality, communities and separate inferred link candidates; ORACLE forecasts counts with uncertainty; SYNTHESIS forms hypotheses; COUNCIL checks provenance; FORGE prepares and executes bounded analytical reports where evidence permits.
+2. Run analysis. RADAR scores term cohorts against monthly source volume; NEXUS constructs evidence-backed co-occurrence edges, centrality, communities and separate inferred link candidates; ORACLE forecasts counts with uncertainty; SYNTHESIS forms hypotheses; COUNCIL checks provenance; FORGE prepares bounded analytical proposals where evidence permits.
 3. Open the graph, signal, opportunity, and run views to trace results to source document IDs.
+4. Review a FORGE proposal and choose **Approve and execute** to run its analysis. The approval and resulting build are recorded in SQLite audit history.
 
 Remote public feed and API ingestion is available through `POST /api/ingest/url` with `{ "url": "https://..." }`. Register a source for background polling with `POST /api/sources` using `{ "url": "https://...", "name": "Source name", "interval_seconds": 900 }`; polling resumes when the API restarts. The system stores ingestion failures as dead letters. Historical document lookup uses `/api/documents?as_of=<UTC timestamp>` and `/api/changes?days=30`. `/api/lineage?evidence_ids=<comma-separated IDs>` resolves citations, and `/api/models` reports available local and optional model capabilities.
 

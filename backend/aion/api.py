@@ -10,6 +10,7 @@ from . import scheduler as source_scheduler
 from .chronos import changes
 from .chronos import query as memory_query
 from .config import DB_PATH, MAX_UPLOAD_BYTES
+from .forge import execute_solution
 from .lineage import trace
 from .models import IngestURL, SourceCreate
 from .orchestrator import run_analysis
@@ -107,7 +108,35 @@ def opportunities():
 
 @app.get("/api/solutions")
 def solutions():
-    return _latest("solutions")
+    proposals = _latest("solutions").get("items", [])
+    builds = [record["payload"] for record in get_store().list_artifacts("solution_builds")]
+    return {"items": [{**proposal, "builds": [build for build in builds if build["solution_id"] == proposal["id"]]}
+                      for proposal in proposals]}
+
+
+@app.post("/api/solutions/{solution_id}/approve")
+def approve_solution(solution_id: str):
+    proposals = _latest("solutions").get("items", [])
+    solution = next((item for item in proposals if item["id"] == solution_id), None)
+    if solution is None:
+        raise HTTPException(404, "Solution proposal not found")
+    opportunity_id = solution["opportunity_id"]
+    opportunities = _latest("opportunities").get("items", [])
+    opportunity = next((item for item in opportunities if item["id"] == opportunity_id), None)
+    if opportunity is None or opportunity.get("status") != "supported":
+        raise HTTPException(409, "Opportunity is not supported by current evidence")
+    store = get_store()
+    store.audit("solution_approved", {"solution_id": solution_id, "opportunity_id": opportunity_id})
+    try:
+        execution = execute_solution(solution, store.list_documents(limit=10000))
+    except (ValueError, KeyError) as exc:
+        store.audit("solution_failed", {"solution_id": solution_id, "error": str(exc)})
+        raise HTTPException(422, str(exc)) from exc
+    build = {"solution_id": solution_id, "opportunity_id": opportunity_id, "execution": execution,
+             "status": "executed"}
+    store.add_artifact("solution_builds", build)
+    store.audit("solution_executed", {"solution_id": solution_id, "evidence_ids": execution["evidence_ids"]})
+    return build
 
 
 @app.get("/api/runs")
