@@ -1,0 +1,151 @@
+"""Local REST interface for ingestion, time travel and analysis."""
+from contextlib import asynccontextmanager
+from functools import lru_cache
+from typing import Annotated
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import scheduler as source_scheduler
+from .chronos import changes
+from .chronos import query as memory_query
+from .config import DB_PATH, MAX_UPLOAD_BYTES
+from .lineage import trace
+from .models import IngestURL, SourceCreate
+from .orchestrator import run_analysis
+from .perception import ingest_bytes, ingest_url
+from .registry import capabilities
+from .storage import Store
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    source_scheduler.start(get_store().list_sources())
+    yield
+    source_scheduler.stop()
+
+
+app = FastAPI(title="AION Autonomous Temporal Intelligence", version="0.1.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+                   allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+
+@lru_cache(maxsize=1)
+def get_store() -> Store:
+    return Store(DB_PATH)
+
+
+@app.get("/api/health")
+def health():
+    get_store()
+    return {"status": "ok", "version": "0.1.0"}
+
+
+@app.post("/api/ingest")
+async def ingest(file: Annotated[UploadFile, File()]):
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "File exceeds upload limit")
+    try:
+        docs = ingest_bytes(get_store(), file.filename or "upload.txt", data)
+        return {"records": len(docs), "inserted": sum(d["inserted"] for d in docs), "documents": docs}
+    except Exception as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/ingest/url")
+async def ingest_remote(request: IngestURL):
+    try:
+        docs = await ingest_url(get_store(), request.url, request.source)
+        return {"records": len(docs), "inserted": sum(d["inserted"] for d in docs), "documents": docs}
+    except Exception as exc:
+        get_store().dead_letter(request.url, str(exc), request.url)
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/api/documents")
+def documents(limit: int = 100, as_of: str | None = None, q: str | None = None):
+    if q:
+        return memory_query(get_store(), q, as_of=as_of, limit=limit)
+    return get_store().list_documents(limit=limit, as_of=as_of)
+
+
+@app.get("/api/changes")
+def temporal_changes(days: int = 30, as_of: str | None = None):
+    return changes(get_store(), days=max(1, min(days, 3650)), as_of=as_of)
+
+
+@app.post("/api/analyze")
+def analyze():
+    return run_analysis(get_store())
+
+
+def _latest(kind: str):
+    records = get_store().list_artifacts(kind, 1)
+    return records[0]["payload"] if records else {"items": []}
+
+
+@app.get("/api/signals")
+def signals():
+    return _latest("signals")
+
+
+@app.get("/api/graph")
+def graph():
+    return _latest("graph").get("items", {"nodes": [], "edges": []})
+
+
+@app.get("/api/forecasts")
+def forecasts():
+    return _latest("forecasts")
+
+
+@app.get("/api/opportunities")
+def opportunities():
+    return _latest("opportunities")
+
+
+@app.get("/api/solutions")
+def solutions():
+    return _latest("solutions")
+
+
+@app.get("/api/runs")
+def runs():
+    return [record["payload"] for record in get_store().list_artifacts("runs")]
+
+
+@app.get("/api/audit")
+def audit():
+    return get_store().list_audit()
+
+
+@app.get("/api/models")
+def models():
+    return capabilities()
+
+
+@app.get("/api/lineage")
+def lineage(evidence_ids: str):
+    return trace(get_store(), [item for item in evidence_ids.split(",") if item][:100])
+
+
+@app.get("/api/sources")
+def sources():
+    return get_store().list_sources()
+
+
+@app.post("/api/sources")
+def add_source(source: SourceCreate):
+    item = get_store().add_source(source.url, source.name, source.interval_seconds)
+    if source_scheduler.scheduler.running:
+        source_scheduler.schedule(item)
+    return item
+
+
+@app.delete("/api/sources/{source_id}")
+def remove_source(source_id: str):
+    source_scheduler.unschedule(source_id)
+    if not get_store().remove_source(source_id):
+        raise HTTPException(404, "Source not found")
+    return {"removed": source_id}

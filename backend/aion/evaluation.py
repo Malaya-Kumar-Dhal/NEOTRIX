@@ -1,0 +1,66 @@
+"""Small, reproducible historical replay laboratory.
+
+The replay never exposes records later than the evaluation cutoff to the
+forecaster. It reports error against a seasonal-free persistence baseline.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from datetime import UTC, datetime, timedelta
+from math import sqrt
+
+
+def _day(value: object):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value))
+        if parsed.tzinfo is None:
+            return None
+        return parsed.astimezone(UTC).date()
+    except (ValueError, TypeError):
+        return None
+
+
+def replay_counts(
+    documents: Iterable[Mapping[str, object]],
+    *,
+    horizon_days: int = 7,
+    min_history_days: int = 14,
+) -> dict:
+    """Walk daily cutoffs and forecast next-window document count.
+
+    A simple trailing-rate forecast is intentionally explicit and is useful as
+    a regression benchmark for richer forecasting models. Undated records are
+    excluded, never assigned an artificial publication date.
+    """
+    if horizon_days < 1 or min_history_days < 1:
+        raise ValueError("window sizes must be positive")
+    dates = [_day(d.get("published_at")) for d in documents]
+    counts = Counter(day for day in dates if day is not None)
+    if not counts:
+        return {"windows": 0, "mae": None, "rmse": None, "baseline_mae": None, "undated": len(dates)}
+    start, end = min(counts), max(counts)
+    errors: list[float] = []
+    baseline_errors: list[float] = []
+    cutoff = start + timedelta(days=min_history_days)
+    while cutoff + timedelta(days=horizon_days) <= end:
+        history = sum(counts[cutoff - timedelta(days=i)] for i in range(1, min_history_days + 1))
+        previous = sum(counts[cutoff - timedelta(days=i)] for i in range(1, horizon_days + 1))
+        actual = sum(counts[cutoff + timedelta(days=i)] for i in range(horizon_days))
+        prediction = history * horizon_days / min_history_days
+        errors.append(actual - prediction)
+        baseline_errors.append(actual - previous)
+        cutoff += timedelta(days=horizon_days)
+    n = len(errors)
+    return {
+        "windows": n,
+        "mae": sum(abs(e) for e in errors) / n if n else None,
+        "rmse": sqrt(sum(e * e for e in errors) / n) if n else None,
+        "baseline_mae": sum(abs(e) for e in baseline_errors) / n if n else None,
+        "undated": sum(day is None for day in dates),
+        "horizon_days": horizon_days,
+        "min_history_days": min_history_days,
+    }
