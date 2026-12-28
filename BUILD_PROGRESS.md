@@ -29,4 +29,4 @@ Initial checks could not start because the existing `.venv` lacked pytest/Ruff a
 
 ## Continuation
 
-Next implement persistent incremental embeddings with temporal filters in CHRONOS, then revise RADAR from term cohorts to temporal clusters. Keep the approval boundary in FORGE. The remaining unchecked milestones are substantial and should not be reported as complete.
+Persistent BGE dense embeddings now use local Qdrant. `POST /api/memory/index` indexes new evidence; `GET /api/memory/search` returns dense results filtered by SQLite availability. Normal memory queries fuse lexical, sparse, and indexed dense ranks. A restart test passed with a fake deterministic encoder, and a live BGE smoke run indexed and retrieved one document (cosine score 0.845). The BGE model was downloaded lazily. Continue with RADAR temporal clustering and the remaining mandatory functionality. The remaining unchecked milestones are substantial and should not be reported as complete.

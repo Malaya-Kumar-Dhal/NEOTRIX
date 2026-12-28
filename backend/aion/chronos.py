@@ -36,6 +36,17 @@ def query(store: Store, question: str, as_of: str | None = None, limit: int = 20
             break
         key = candidates[index]["id"]
         scores[key] = scores.get(key, 0) + 1 / (60 + rank + 1)
+    # Dense results are an additional independent ranking once the persistent
+    # BGE index has been built. The SQLite availability filter remains final.
+    from .dense_memory import DenseMemory
+
+    memory = DenseMemory(store)
+    try:
+        dense = memory.search(question, as_of=as_of, limit=max(limit * 5, 100))
+        for rank, doc in enumerate(dense):
+            scores[doc["id"]] = scores.get(doc["id"], 0) + 1 / (60 + rank + 1)
+    finally:
+        memory.close()
     by_id = {d["id"]: d for d in candidates}
     return [by_id[key] for key in sorted(scores, key=scores.get, reverse=True)[:limit]]
 

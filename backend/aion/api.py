@@ -10,6 +10,7 @@ from . import scheduler as source_scheduler
 from .chronos import changes
 from .chronos import query as memory_query
 from .config import DB_PATH, MAX_UPLOAD_BYTES
+from .dense_memory import DenseMemory
 from .forge import execute_solution
 from .lineage import trace
 from .models import IngestURL, SourceCreate
@@ -69,6 +70,26 @@ def documents(limit: int = 100, as_of: str | None = None, q: str | None = None):
     if q:
         return memory_query(get_store(), q, as_of=as_of, limit=limit)
     return get_store().list_documents(limit=limit, as_of=as_of)
+
+
+@app.post("/api/memory/index")
+def index_memory():
+    memory = DenseMemory(get_store())
+    try:
+        result = memory.index()
+        get_store().audit("dense_memory_indexed", result)
+        return result
+    finally:
+        memory.close()
+
+
+@app.get("/api/memory/search")
+def search_memory(q: str, as_of: str | None = None, limit: int = 20):
+    memory = DenseMemory(get_store())
+    try:
+        return memory.search(q, as_of=as_of, limit=max(1, min(limit, 100)))
+    finally:
+        memory.close()
 
 
 @app.get("/api/changes")

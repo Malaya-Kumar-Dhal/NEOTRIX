@@ -13,3 +13,5 @@ scikit-learn>=1.5,<2
 pytest>=8,<10
 APScheduler>=3.11,<4
 ruff>=0.17,<1
+qdrant-client>=1.21,<2
+sentence-transformers>=6.3,<7
