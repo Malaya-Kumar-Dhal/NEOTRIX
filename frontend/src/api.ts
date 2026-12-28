@@ -3,6 +3,7 @@ export type Node = {id:string; label:string; type?:string; kind?:string; confide
 export type Edge = {source:string; target:string; type?:string; confidence?:number; evidence?:string[]; inferred?:boolean}
 const base = (import.meta.env.VITE_API_URL || '') + '/api'
 async function read(path:string, options?:RequestInit):Promise<unknown>{const response=await fetch(base+path,options);if(!response.ok)throw new Error((await response.text())||`HTTP ${response.status}`);return response.json()}
+export function request(path:string, options?:RequestInit):Promise<unknown>{return read(path,options)}
 export function list(path:string):Promise<Item[]>{return read(path).then(data=>Array.isArray(data)?data: Array.isArray((data as Item)?.items)?(data as Item).items as Item[]:[])}
 export function health():Promise<Item>{return read('/health') as Promise<Item>}
 export function analyze():Promise<Item>{return read('/analyze',{method:'POST'}) as Promise<Item>}

@@ -11,7 +11,9 @@ from . import scheduler as source_scheduler
 from .chronos import changes
 from .chronos import query as memory_query
 from .config import DB_PATH, MAX_UPLOAD_BYTES
+from .council_graph import investigate
 from .dense_memory import DenseMemory
+from .evaluation import replay_counts
 from .forecast_lab import compare_models
 from .forge import execute_solution
 from .forge_pipeline import SolutionSpec, execute_pipeline
@@ -143,6 +145,26 @@ def opportunities():
     return _latest("opportunities")
 
 
+@app.post("/api/council/investigate/{opportunity_id}")
+def investigate_opportunity(opportunity_id: str):
+    opportunity = next((item for item in _latest("opportunities").get("items", [])
+                        if item["id"] == opportunity_id), None)
+    if opportunity is None:
+        raise HTTPException(404, "Opportunity not found")
+    thread_id = str(uuid4())
+    result = investigate(opportunity, get_store().list_documents(limit=10000),
+                         DB_PATH.parent / "council_checkpoints.sqlite3", thread_id)
+    get_store().add_artifact("council_investigations", {"opportunity_id": opportunity_id, **result})
+    get_store().audit("council_investigated", {"opportunity_id": opportunity_id,
+                                               "thread_id": thread_id, "mode": result["mode"]})
+    return result
+
+
+@app.get("/api/council/investigations")
+def investigations():
+    return [record["payload"] for record in get_store().list_artifacts("council_investigations")]
+
+
 @app.get("/api/solutions")
 def solutions():
     proposals = _latest("solutions").get("items", [])
@@ -216,6 +238,14 @@ def pipeline_builds():
 @app.get("/api/runs")
 def runs():
     return [record["payload"] for record in get_store().list_artifacts("runs")]
+
+
+@app.get("/api/replay")
+def replay(horizon_days: int = 7, min_history_days: int = 14):
+    if not 1 <= horizon_days <= 90 or not 1 <= min_history_days <= 365:
+        raise HTTPException(422, "Replay windows are out of range")
+    return replay_counts(get_store().list_documents(limit=10000), horizon_days=horizon_days,
+                         min_history_days=min_history_days)
 
 
 @app.get("/api/audit")
