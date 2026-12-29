@@ -1,6 +1,8 @@
 Endpoint,Request Type,Count,Mean Latency ms,Status,Notes
-/api/ai/status,local provider status,0,,PASS,No external request; local configuration only
-/api/ai/check,Groq model listing,0,,NOT TESTED,No GROQ_API_KEY configured
-/api/ai/chat,Groq inference,0,,NOT TESTED,No GROQ_API_KEY configured
-/api/council/investigate,Groq structured reasoning,0,,NOT TESTED,Deterministic fallback regression tested
-/api/forge/apps/generate,Groq workflow proposal,0,,NOT TESTED,Deterministic fallback regression tested
+/api/ai/status,local provider status,2,,PASS,Credential presence and sanitized counters only
+/api/ai/check,Groq model listing,1,2736.5,FAIL,PermissionDeniedError HTTP 403
+backend provider diagnostic,Groq GPT-OSS 120B completion,1,3411.5,FAIL,PermissionDeniedError HTTP 403; no output tokens
+backend provider diagnostic,Groq Llama 3.1 8B completion,1,3316.0,FAIL,PermissionDeniedError HTTP 403; no output tokens
+/api/ai/chat,Groq evidence-grounded inference,0,,NOT TESTED,Provider permission failure prevents chat
+/api/council/investigate,Groq structured reasoning,0,,NOT TESTED,Live model permission failure; deterministic fallback regression tested
+/api/forge/apps/generate,Groq workflow proposal,0,,NOT TESTED,Live model permission failure; typed fallback regression tested

@@ -133,3 +133,28 @@ def test_network_failure_error_is_sanitized(monkeypatch):
         ai_provider.infer("network fixture", engine="test", use_cache=False)
     assert ai_provider.status()["recent"][0]["error"] == "ConnectionError"
     assert "private endpoint detail" not in str(ai_provider.status()["recent"])
+
+
+def test_model_permission_failure_is_cached_and_visible_without_details(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "unit-test-secret")
+    monkeypatch.setenv("GROQ_MODEL", "model-denied")
+    calls = {"models": 0}
+
+    class PermissionDeniedError(Exception):
+        pass
+
+    class FakeGroq:
+        def __init__(self, **_kwargs):
+            def list_models():
+                calls["models"] += 1
+                raise PermissionDeniedError("private organization policy detail")
+            self.models = SimpleNamespace(list=list_models)
+
+    monkeypatch.setattr("groq.Groq", FakeGroq)
+    assert ai_provider.check_model()["status"] == "PermissionDeniedError"
+    assert ai_provider.check_model()["status"] == "PermissionDeniedError"
+    state = ai_provider.status()
+    assert state["connection"] == "PermissionDeniedError"
+    assert state["model_available"] is False
+    assert calls["models"] == 1
+    assert "private organization policy detail" not in str(state)

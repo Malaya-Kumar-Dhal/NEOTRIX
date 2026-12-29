@@ -47,12 +47,19 @@ def status() -> dict[str, Any]:
     with _lock:
         stats = dict(_stats)
         events = list(_events)[:20]
+        checked = dict(_model_check[1]) if _model_check else None
+        check_valid = bool(_model_check and _model_check[0] > time.monotonic())
+    if checked and checked.get("model") == model:
+        connection = checked["status"] if check_valid else f"stale_{checked['status']}"
+        model_available: bool | None = bool(checked["available"]) if check_valid else None
+    else:
+        connection = "disabled" if not enabled else ("not_configured" if not key else "configured_not_checked")
+        model_available = None
     configured = bool(key) and enabled
     engine_names = ("perception", "memory", "radar", "clusters", "forecast_explanations",
                     "orchestrator", "council", "forge", "assistant")
     return {"enabled": enabled,
-            "configured": bool(key) and enabled, "connection": "disabled" if not enabled else
-            ("not_configured" if not key else "configured_not_checked"),
+            "configured": configured, "connection": connection, "model_available": model_available,
             "model": model, "timeout_seconds": timeout, "requests": stats["requests"],
             "successes": stats["successes"], "failures": stats["failures"],
             "tokens": stats["tokens_prompt"] + stats["tokens_completion"],
@@ -86,7 +93,10 @@ def check_model() -> dict[str, Any]:
         return result
     except Exception as exc:  # noqa: BLE001 - provider boundary never returns remote exception text
         _record("availability", "failure", time.perf_counter() - started, error=type(exc).__name__)
-        return {"available": False, "status": type(exc).__name__, "model": model}
+        result = {"available": False, "status": type(exc).__name__, "model": model}
+        with _lock:
+            _model_check = (time.monotonic() + 30, result)
+        return result
 
 
 def _cache_key(model: str, engine: str, prompt: str, schema: type[BaseModel] | None) -> str:

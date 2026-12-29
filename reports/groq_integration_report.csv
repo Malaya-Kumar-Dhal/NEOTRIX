@@ -1,9 +1,13 @@
 Scenario,Expected Result,Actual Result,Status,Execution Time,Evidence,Error Details
-Provider configuration without credentials,Provider reports not configured and does not expose secrets,API status reports configured=false,NOT TESTED,,/api/ai/status,No GROQ_API_KEY available
-Final live provider status,API status with no credential,API reports configured=false requests=0 tokens=0 and no recent activity,PASS,,GET /api/ai/status,No live inference possible
+Provider configuration without credentials,Provider reports not configured and does not expose secrets,Unit missing-key path reports configured=false,PASS,,tests/test_ai_provider.py,No credential value recorded
+Environment inheritance,Read Windows User-scoped variable from API process,Process initially lacked the variable; restarted API loaded it without printing the value,PASS,,Windows User scope and GET /api/ai/status,No credential value recorded
+Final live provider status,API status after User-scoped credential load,API reports configured=true and sanitized permission failure,PASS,,GET /api/ai/status,Groq denied model access
 Perception classification without key,Return explicit service unavailable with no fabricated output,Classification API returned HTTP 503,BLOCKED,,POST /api/ai/classify/{dataset_id},No GROQ_API_KEY available
-Configured model availability,Groq model listing confirms configured model,No live model-list request performed,NOT TESTED,,/api/ai/check,No GROQ_API_KEY available
-Successful inference,Schema-valid response and token/latency telemetry,No live inference performed,NOT TESTED,,Settings AI status,No GROQ_API_KEY available
+Configured model availability,Groq model listing confirms configured model,Model-list request returned PermissionDeniedError HTTP 403,FAIL,2.737 s,POST /api/ai/check,Model IDs could not be retrieved
+Available model retrieval,Return model IDs visible to this credential,Groq denied model-list request with HTTP 403,FAIL,2.737 s,Groq Models API through backend provider,No model list returned
+Live GPT-OSS inference,Valid small completion with configured model,Provider returned PermissionDeniedError HTTP 403,FAIL,3.412 s,AION backend provider diagnostic probe,No completion or tokens returned
+Live Llama diagnostic inference,Use one documented production model to check broader access,Provider returned PermissionDeniedError HTTP 403,FAIL,3.316 s,AION backend provider diagnostic probe,No completion or tokens returned
+Successful inference,Schema-valid response and token/latency telemetry,No successful live inference,FAIL,,Settings AI status,Groq returned HTTP 403 for both probed models
 Mocked successful inference,Schema-valid response and token/latency telemetry,Fake SDK success recorded usage and schema output,PASS,,tests/test_ai_provider.py,No live Groq request
 Invalid credentials,Sanitized auth error and deterministic local fallback,No live auth request performed,NOT TESTED,,Provider failure boundary,No GROQ_API_KEY available
 Rate limit,Bounded SDK retry and rate-limit counter,No live rate-limit request performed,NOT TESTED,,Provider retry configuration,No Groq account available
