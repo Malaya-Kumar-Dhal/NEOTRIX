@@ -1,4 +1,4 @@
-# AION build progress
+# NEOTRIX build progress
 
 ## Verified baseline
 
@@ -86,12 +86,12 @@ Latest verification: 53 Python tests passed, Ruff passed, TypeScript/Vite produc
 - Final batch run: 62 backend tests passed, Playwright passed 4/4, Ruff passed, the frontend production build passed, and ingestion benchmarks passed for 20/100/1,000/8,394 rows. Legacy schema migration, exact row identity, and retry paths are covered.
 - The complete pipeline is exercised on the 20-record fixture. Full model pipelines at 100, 1,000 and 8,394 records remain unverified; only ingestion is benchmarked at those scales. Peak OS RAM is not sampled. `GROQ_API_KEY` is absent from the verification process, so remote Groq is blocked while its local fallback remains tested.
 
-Final verification completed: `VERIFY_AION.bat` returned success on 2026-12-28 with 62 Python tests, Ruff, Vite production build, four Playwright tests, all four ingestion-size benchmarks, and CSV report generation passing. Six requested report CSVs and sixteen screenshots (fifteen pages plus executed FORGE) are present. The complete pipeline passed for 20 records. Full analysis at the three larger sizes, remote Groq, and full resource telemetry are explicitly blocked or incomplete; see `TEST_REPORTS/final_acceptance.csv`.
+Final verification completed: `VERIFY_NEOTRIX.bat` returned success on 2026-12-28 with 62 Python tests, Ruff, Vite production build, four Playwright tests, all four ingestion-size benchmarks, and CSV report generation passing. Six requested report CSVs and sixteen screenshots (fifteen pages plus executed FORGE) are present. The complete pipeline passed for 20 records. Full analysis at the three larger sizes, remote Groq, and full resource telemetry are explicitly blocked or incomplete; see `TEST_REPORTS/final_acceptance.csv`.
 
 ## Groq integration and final delivery
 
 - Added the centralized official Groq SDK provider with server-only credentials, model listing checks, typed JSON validation, sync/async/stream interfaces, bounded input, timeout/retry settings, process-local response cache and sanitized usage/error telemetry.
 - Integrated dataset understanding, retrieved-evidence assistant responses, optional RADAR/cluster/forecast interpretation, Council reasoning, and typed FORGE proposals. Deterministic engine values and FORGE approval requirements remain enforced.
-- Generated and uploaded `reports/aion_groq_test_dataset.csv` through the browser UI: 10,000 rows persisted in 33.423 seconds. Full pipeline embedding completed, but clustering showed no progress for about ten minutes and the job was cancelled; a sample during the run showed 1.74 GB private memory. The 10k full pipeline is blocked.
+- Generated and uploaded `reports/neotrix_groq_test_dataset.csv` through the browser UI: 10,000 rows persisted in 33.423 seconds. Full pipeline embedding completed, but clustering showed no progress for about ten minutes and the job was cancelled; a sample during the run showed 1.74 GB private memory. The 10k full pipeline is blocked.
 - Final automated checks: 71 Python tests passed, Ruff passed, Vite production build passed, and Playwright passed 5/5 including the 10k upload and all fifteen pages. No Groq key was configured, so live provider behavior and model metrics remain not tested; `/api/ai/status` reported zero requests and zero tokens.
-- Rebuilt and inspected `release/AION_FINAL.zip`: 5,915,877 bytes, 199 entries, required Groq report/dataset/screenshots present, no virtualenv, node_modules, credentials or test database.
+- Rebuilt and inspected `release/NEOTRIX_FINAL.zip`: 5,915,877 bytes, 199 entries, required Groq report/dataset/screenshots present, no virtualenv, node_modules, credentials or test database.

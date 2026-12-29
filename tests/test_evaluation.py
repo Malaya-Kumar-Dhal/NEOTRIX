@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from aion.evaluation import replay_counts
+from neotrix.evaluation import replay_counts
 
 
 def test_replay_excludes_undated_and_uses_only_past():
@@ -27,6 +27,6 @@ def test_replay_uses_late_ingestion_as_availability():
 
 
 def _first_available(doc):
-    from aion.evaluation import _available_day
+    from neotrix.evaluation import _available_day
 
     return _available_day(doc)

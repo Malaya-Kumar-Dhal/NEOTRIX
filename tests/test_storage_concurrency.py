@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 
-from aion.storage import Store
+from neotrix.storage import Store
 
 
 def test_store_uses_independent_connections_across_request_threads(tmp_path):

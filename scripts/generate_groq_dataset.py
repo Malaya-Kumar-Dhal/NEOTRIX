@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 def main() -> None:
-    out = Path(__file__).resolve().parents[1] / "reports" / "aion_groq_test_dataset.csv"
+    out = Path(__file__).resolve().parents[1] / "reports" / "neotrix_groq_test_dataset.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     rng = random.Random(927150)
     start = datetime(2022, 1, 1, tzinfo=UTC)
@@ -40,7 +40,7 @@ def main() -> None:
             else:
                 label = "baseline"
             stamp = start + timedelta(days=day, minutes=(i % 10) * 137)
-            values: dict[str, object] = {"record_id": f"AION-{i:05d}", "timestamp": stamp.isoformat(),
+            values: dict[str, object] = {"record_id": f"NEOTRIX-{i:05d}", "timestamp": stamp.isoformat(),
                     "region": region, "sector": ("energy", "transport", "water", "manufacturing")[i % 4],
                     "sensor": f"sensor-{i % 36:02d}", "temperature_c": round(temp, 3),
                     "demand_index": round(demand, 3), "failure_rate": round(fail, 3),

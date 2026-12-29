@@ -1,9 +1,9 @@
-from aion.council import verify_opportunities
-from aion.forge import construct_solutions, execute_solution
-from aion.nexus import build_graph
-from aion.oracle import forecast_signals
-from aion.radar import detect_signals, match_cluster_lifecycle
-from aion.synthesis import discover_opportunities
+from neotrix.council import verify_opportunities
+from neotrix.forge import construct_solutions, execute_solution
+from neotrix.nexus import build_graph
+from neotrix.oracle import forecast_signals
+from neotrix.radar import detect_signals, match_cluster_lifecycle
+from neotrix.synthesis import discover_opportunities
 
 
 def docs():

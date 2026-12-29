@@ -6,8 +6,8 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from aion.perception import ingest_bytes
-from aion.storage import Store
+from neotrix.perception import ingest_bytes
+from neotrix.storage import Store
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "TEST_REPORTS"
@@ -16,7 +16,7 @@ REPORTS = ROOT / "TEST_REPORTS"
 def main() -> None:
     REPORTS.mkdir(exist_ok=True)
     results = []
-    with TemporaryDirectory(prefix="aion-ingest-bench-") as temporary:
+    with TemporaryDirectory(prefix="neotrix-ingest-bench-") as temporary:
         store = Store(Path(temporary) / "bench.sqlite3")
         try:
             for count in (20, 100, 1000, 8394):

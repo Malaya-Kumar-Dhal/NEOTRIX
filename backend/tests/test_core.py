@@ -1,13 +1,13 @@
 import asyncio
 
 import pytest
-from aion.chronos import changes, query
-from aion.perception import ingest_bytes, ingest_url
-from aion.storage import Store
+from neotrix.chronos import changes, query
+from neotrix.perception import ingest_bytes, ingest_url
+from neotrix.storage import Store
 
 
 def test_ingestion_dedup_and_time_travel(tmp_path):
-    path = tmp_path / "aion.sqlite3"
+    path = tmp_path / "neotrix.sqlite3"
     store = Store(path)
     data = b'title,text,published_at,observed_at\nAlpha,Quantum battery research,2024-01-02,2024-01-03\nBeta,New storage system,,2024-02-01\n'
     docs = ingest_bytes(store, "sample.csv", data)

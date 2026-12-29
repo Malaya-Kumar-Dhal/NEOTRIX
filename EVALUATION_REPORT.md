@@ -13,11 +13,11 @@ The existing `evaluation.py` has a simple chronological count replay with a pers
 
 ## Synthetic diagnostic run
 
-The first run of `python -m aion.benchmark` on 36 deterministic synthetic records measured signal precision 0.50, recall 1.00, F1 0.6667, and three false-positive terms against three injected target terms. Three BGE/HDBSCAN clusters retained all identities on an unchanged rerun. The graph found two nodes and zero observed edges, so this fixture did not exercise link prediction. Three chronological replay windows had MAE and RMSE 0.0; the persistence baseline also had MAE 0.0. On a separate twelve-period count fixture, Holt had the lowest four-window MAE (0.9192) among six models. Dense and hybrid Recall@5 were both 0.625 against eight relevant records. Qdrant stored 36 vectors. Runtime was 90.111 seconds and Python `tracemalloc` peak was 372.331 MB; this excludes native allocations and model file cache.
+The first run of `python -m neotrix.benchmark` on 36 deterministic synthetic records measured signal precision 0.50, recall 1.00, F1 0.6667, and three false-positive terms against three injected target terms. Three BGE/HDBSCAN clusters retained all identities on an unchanged rerun. The graph found two nodes and zero observed edges, so this fixture did not exercise link prediction. Three chronological replay windows had MAE and RMSE 0.0; the persistence baseline also had MAE 0.0. On a separate twelve-period count fixture, Holt had the lowest four-window MAE (0.9192) among six models. Dense and hybrid Recall@5 were both 0.625 against eight relevant records. Qdrant stored 36 vectors. Runtime was 90.111 seconds and Python `tracemalloc` peak was 372.331 MB; this excludes native allocations and model file cache.
 
 The follow-up run of the extended benchmark measured dense and hybrid reciprocal rank of 1.0 for the first relevant document, and the validated FORGE simulation executed successfully. Runtime was 91.025 seconds and Python `tracemalloc` peak was 358.068 MB. These results are diagnostic on a small synthetic fixture. They do not establish real-world signal accuracy or model superiority. Recall@5 uses eight relevant documents as denominator, so 0.625 means five relevant documents occupied all five returned slots.
 
-Reproduce with `$env:PYTHONPATH='backend'; .\.venv\Scripts\python.exe -m aion.benchmark`. Public historical datasets, false-positive rate with a defensible universe, detection lead time, interval coverage, link prediction, ablations, and browser execution benchmarks remain open.
+Reproduce with `$env:PYTHONPATH='backend'; .\.venv\Scripts\python.exe -m neotrix.benchmark`. Public historical datasets, false-positive rate with a defensible universe, detection lead time, interval coverage, link prediction, ablations, and browser execution benchmarks remain open.
 
 ## Live browser verification
 
@@ -29,7 +29,7 @@ The 2026-12-28 Council/FORGE milestone passed 42 Python tests, Ruff, TypeScript/
 
 ## Public Hacker News topic diagnostic
 
-The benchmark script `python -m aion.public_benchmark` evaluated public Hacker News Algolia story metadata fetched on 2026-12-28. The checked-in cache has 8,403 scenario records across 141 complete monthly query windows. It stores IDs, posting timestamps and title token bags; source story text is excluded. The original three scenarios and their candidate terms were fixed before fetching. A fourth stable-diffusion scenario was added after inspecting the initial three outcomes and is explicitly exploratory.
+The benchmark script `python -m neotrix.public_benchmark` evaluated public Hacker News Algolia story metadata fetched on 2026-12-28. The checked-in cache has 8,403 scenario records across 141 complete monthly query windows. It stores IDs, posting timestamps and title token bags; source story text is excluded. The original three scenarios and their candidate terms were fixed before fetching. A fourth stable-diffusion scenario was added after inspecting the initial three outcomes and is explicitly exploratory.
 
 At each historical cutoff, RADAR saw only records posted before that cutoff. Ground truth was defined as at least eight exact-title-phrase posts in the following four months and at least twice the prior four-month count. The candidate universe was each target plus PostgreSQL and Kubernetes controls. The keyword baseline flagged any candidate with at least five prior posts. This small, query-restricted design does not estimate performance on the full Hacker News feed.
 
@@ -44,7 +44,7 @@ RADAR's false-positive rate among the two stable controls was 1.0 in every scena
 
 ## Final build verification
 
-The current build passed 53 Python tests, Ruff, and the TypeScript/Vite production build. The production JavaScript chunks are 98.81 KB for the application, 142.94 KB for React and 481.20 KB for charts; Vite issued no large-chunk warning. The public benchmark is reproducible from `benchmarks/data/hn_topic_metadata.json` with `python -m aion.public_benchmark --data benchmarks/data/hn_topic_metadata.json`. These tests do not establish accuracy on a representative global topic universe.
+The current build passed 53 Python tests, Ruff, and the TypeScript/Vite production build. The production JavaScript chunks are 98.81 KB for the application, 142.94 KB for React and 481.20 KB for charts; Vite issued no large-chunk warning. The public benchmark is reproducible from `benchmarks/data/hn_topic_metadata.json` with `python -m neotrix.public_benchmark --data benchmarks/data/hn_topic_metadata.json`. These tests do not establish accuracy on a representative global topic universe.
 
 ## Dataset repair verification (2026-12-28)
 
@@ -53,3 +53,16 @@ Deterministic synthetic fixtures are documented in `TEST_DATA/EXPECTED_RESULTS.m
 The complete intelligence pipeline ran on the 20-row earthquake fixture in an isolated SQLite/Qdrant directory and persisted a run with 20 documents and 20 vectors. Final scale measurements in `TEST_REPORTS/performance_benchmarks.csv` cover ingestion only: 20 rows 0.041 s (491 rec/s), 100 rows 0.178 s (561 rec/s), 1,000 rows 1.563 s (640 rec/s), and 8,394 rows 20.512 s (409 rec/s). CPU percentages are process CPU time divided by wall time; peak OS RAM was not sampled. These measurements are host-specific and do not include the full embedding and analysis stages.
 
 The synthetic 24-period forecast fixture selected Holt with expanding-window MAE 0.7815; see `TEST_REPORTS/model_evaluation.csv`. This is fixture behavior, not evidence of general predictive superiority. Final verification passed 62 Python tests, Ruff, the frontend build, and all four Playwright tests. Full model pipeline runs at 100, 1,000, and 8,394 records, Groq remote reasoning (no `GROQ_API_KEY` was configured), resource telemetry, and larger-scale scientific calibration remain blocked or unverified.
+# Current controlled benchmark
+
+`python scripts/benchmark_suite.py` ran on 2026-12-29 against `TEST_DATA/temporal_trends.csv` in a temporary database with optional AI disabled. The exact machine-readable result is `reports/benchmark_suite.json`. There were 48 deduplicated documents, 11 signals, 2 clusters, 11 forecasts and 12 opportunity proposals. Runtime was 13.056 seconds on the latest local run. Mean cluster coherence and cosine silhouette were both 1.0 on this highly repetitive controlled fixture.
+
+For the query “grid scale battery research,” hybrid and simple keyword baselines both measured precision@5 1.0, recall@5 0.2083, MRR 1.0 and nDCG@5 1.0. The hybrid query took 44.65 ms after the dense index was built. These results show no measured retrieval advantage on this fixture.
+
+In a controlled synthetic replay that assigns availability one day after publication, 96 windows measured MAE 0.9271 and RMSE 1.1770 for the trailing-rate forecast; the persistence baseline MAE was 0.9167. The Council executed 11 findings in one review round and ended at `needs_validation`. Real-world early-detection lead time, numerical grounding accuracy and ablations were not measured by this run.
+
+A separate live public-connector check fetched three dated Hacker News records for the query `battery` and inserted all three into a temporary SQLite database. A synthetic twelve-row FORGE check generated and executed a five-operator declarative workflow, returned twelve output rows, and exported a ZIP artifact. Neither check establishes scientific forecasting or opportunity accuracy.
+
+The existing `python -m neotrix.benchmark` suite was rerun with the cached embedding model and wrote `reports/synthetic_benchmark.json`. On its 36 controlled synthetic documents, signal precision was 0.50, recall 1.00 and F1 0.6667 against the predeclared three-term target, with three false-positive terms. Three clusters had identity stability 1.0 on the same inputs. Dense and hybrid Recall@5 were both 0.625; both had reciprocal rank 1.0. The graph had two nodes and no observed edge, so link discovery was not exercised. FORGE execution succeeded. Runtime was 63.998 seconds and Python `tracemalloc` peak was 357.993 MB; native allocations and model cache are excluded. These controlled numbers do not establish global performance superiority.
+
+Report export checks decoded CSV and HTML outputs and parsed the generated PDF with `pypdf`; all three included the approved proposal's evidence ID. This verifies file readability and metadata inclusion, not the scientific validity of a generated conclusion.

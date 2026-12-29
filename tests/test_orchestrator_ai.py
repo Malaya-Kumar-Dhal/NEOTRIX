@@ -1,13 +1,13 @@
-from aion import orchestrator
+from neotrix import orchestrator
 
 
 def test_orchestrator_insights_are_optional_without_key(monkeypatch):
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setattr(orchestrator, "is_configured", lambda: False)
     assert orchestrator._interpret_outputs([], [], [], []) is None
 
 
 def test_orchestrator_interpretation_validates_citations_without_changing_scores(monkeypatch):
-    monkeypatch.setenv("GROQ_API_KEY", "unit-test-secret")
+    monkeypatch.setattr(orchestrator, "is_configured", lambda: True)
     captured = {}
 
     def fake_infer(prompt, **kwargs):

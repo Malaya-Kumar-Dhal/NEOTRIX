@@ -1,7 +1,8 @@
-from aion.council_graph import investigate
+from neotrix.council_graph import investigate
 
 
-def test_ten_council_specialists_execute_and_checkpoint(tmp_path):
+def test_council_specialists_execute_and_checkpoint(tmp_path, monkeypatch):
+    monkeypatch.setattr("neotrix.council_graph.is_configured", lambda: False)
     documents = [{"id": "a", "source": "one", "title": "Quantum Sensor",
                   "text": "Quantum sensor research", "published_at": "2025-01-01T00:00:00Z"},
                  {"id": "b", "source": "two", "title": "Solar Storage",
@@ -11,9 +12,11 @@ def test_ten_council_specialists_execute_and_checkpoint(tmp_path):
     result = investigate(opportunity, documents, tmp_path / "checkpoints.sqlite3", "test-thread")
     assert result["mode"] == "deterministic"
     assert result["status"] == "supported"
-    assert len(result["findings"]) == 10
+    assert len(result["findings"]) == 11
     assert (tmp_path / "checkpoints.sqlite3").exists()
-    assert result["findings"][-1]["role"] == "Validator"
+    assert result["findings"][-1]["role"] == "Controller"
+    assert {"Researcher", "Analyst", "Forecaster", "Critic", "Strategist", "Evidence Verifier",
+            "Risk Analyst", "Builder", "Controller"} <= {finding["role"] for finding in result["findings"]}
 
 
 def test_council_bounded_adversarial_review(tmp_path):
@@ -28,5 +31,5 @@ def test_council_bounded_adversarial_review(tmp_path):
                          retrieval=retrieval, max_reviews=2)
     assert result["status"] == "needs_validation"
     assert result["review_rounds"] == 2
-    assert len([f for f in result["findings"] if f["role"] == "Validator"]) == 2
+    assert len([f for f in result["findings"] if f["role"] == "Controller"]) == 2
     assert result["findings"][0]["result"]["graphrag_paths"] == 1

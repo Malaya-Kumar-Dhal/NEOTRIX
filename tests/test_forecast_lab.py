@@ -1,5 +1,5 @@
 import pytest
-from aion.forecast_lab import compare_models, simulate_scenarios
+from neotrix.forecast_lab import compare_models, simulate_scenarios
 
 
 def test_walk_forward_selection_and_intervals():

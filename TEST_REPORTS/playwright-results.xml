@@ -1,5 +1,5 @@
 
-> aion-command-center@0.1.0 test:e2e
+> neotrix-command-center@0.1.0 test:e2e
 > playwright test --reporter=junit
 
 <testsuites id="" name="" tests="4" failures="0" skipped="0" errors="0" time="25.683122">

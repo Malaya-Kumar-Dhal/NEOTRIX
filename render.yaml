@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: neotrix-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: PYTHONPATH=backend uvicorn neotrix.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: AI_PROVIDER
+        value: openrouter
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: NEOTRIX_LIGHTWEIGHT
+        value: "true"
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: NEOTRIX_ALLOWED_ORIGINS
+        sync: false
+  - type: web
+    name: neotrix-ui
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false

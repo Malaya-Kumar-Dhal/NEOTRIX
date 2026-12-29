@@ -2,10 +2,10 @@ import sqlite3
 import time
 from pathlib import Path
 
-from aion import api
-from aion.orchestrator import run_analysis
-from aion.perception import ingest_bytes
-from aion.storage import Store
+from neotrix import api
+from neotrix.orchestrator import run_analysis
+from neotrix.perception import ingest_bytes
+from neotrix.storage import Store
 from fastapi.testclient import TestClient
 
 
@@ -52,7 +52,7 @@ def test_ingest_analyze_and_read_back(tmp_path, monkeypatch):
 
 
 def test_dataset_hash_keeps_distinct_rows_with_shared_text(tmp_path):
-    from aion.perception import ingest_bytes
+    from neotrix.perception import ingest_bytes
 
     store = Store(tmp_path / "row-identity.sqlite3")
     dataset = store.add_dataset("events.csv", "events.csv", 0, 0)
@@ -67,8 +67,79 @@ def test_dataset_hash_keeps_distinct_rows_with_shared_text(tmp_path):
     store.close()
 
 
+def test_delete_dataset_cleans_derived_intelligence_and_preserves_other_dataset(tmp_path, monkeypatch):
+    store = Store(tmp_path / "delete-derived.sqlite3")
+    monkeypatch.setattr(api, "get_store", lambda: store)
+    client = TestClient(api.app)
+    assert client.get("/api/signals").json() == {"items": []}
+    assert client.get("/api/forecasts").json() == {"items": []}
+    assert client.get("/api/opportunities").json() == {"items": []}
+    assert client.get("/api/clusters").json() == {"items": []}
+    assert client.get("/api/graph").json() == {"nodes": [], "edges": []}
+    assert client.get("/api/runs").json() == []
+    first = store.add_dataset("first.csv", "first.csv", 0, 0)
+    second = store.add_dataset("second.csv", "second.csv", 0, 0)
+    for dataset, suffix in ((first, "A"), (second, "B")):
+        ingest_bytes(store, f"{suffix}.csv",
+                     f"title,text\n{suffix} Alpha,Quantum {suffix} battery consortium\n"
+                     f"{suffix} Beta,Quantum {suffix} battery trial\n".encode(),
+                     dataset_id=dataset["id"])
+        run_analysis(store, dataset_id=dataset["id"])
+    # Global snapshot has evidence from both sources, as can occur after an all-data run.
+    run_analysis(store)
+    response = client.delete(f"/api/datasets/{first['id']}?confirm=true")
+    assert response.status_code == 200, response.text
+    assert store.count_documents(first["id"]) == 0
+    assert store.count_documents(second["id"]) == 2
+    assert store.list_artifacts("signals", dataset_id=first["id"]) == []
+    global_signals = api.signals()["items"]
+    remaining_ids = {d["id"] for d in store.list_documents(dataset_id=second["id"])}
+    assert all(set(item.get("evidence_ids", [])) <= remaining_ids for item in global_signals)
+    assert all(item.get("dataset_id") != first["id"] for item in store.list_artifacts("signals", 100))
+    assert api.datasets()[0]["id"] == second["id"]
+    store.delete_dataset(second["id"])
+    assert client.get("/api/signals").json() == {"items": []}
+    assert client.get("/api/forecasts").json() == {"items": []}
+    assert client.get("/api/opportunities").json() == {"items": []}
+    assert client.get("/api/graph").json() == {"nodes": [], "edges": []}
+    assert client.get("/api/runs").json() == []
+    store.close()
+
+
+def test_clear_run_history_keeps_audit_and_solution_artifacts(tmp_path, monkeypatch):
+    store = Store(tmp_path / "clear-runs.sqlite3")
+    monkeypatch.setattr(api, "get_store", lambda: store)
+    store.add_artifact("runs", {"id": "old-run"})
+    store.add_artifact("solutions", {"items": [{"id": "approved"}]})
+    store.audit("analysis_completed", {"id": "old-run"})
+    response = TestClient(api.app).delete("/api/runs")
+    assert response.status_code == 200
+    assert response.json() == {"cleared": 1}
+    assert api.runs() == []
+    assert store.list_artifacts("solutions")
+    assert store.list_audit()
+    store.close()
+
+
+def test_clear_engineering_history_clears_jobs_runs_and_audit_but_keeps_active_jobs(tmp_path, monkeypatch):
+    store = Store(tmp_path / "clear-engineering.sqlite3")
+    monkeypatch.setattr(api, "get_store", lambda: store)
+    store.add_artifact("runs", {"id": "old-run"})
+    store.audit("old-event", {})
+    active = store.create_job("analysis")
+    completed = store.create_job("analysis")
+    store.update_job(completed["id"], status="completed")
+    response = TestClient(api.app).delete("/api/engineering/history")
+    assert response.status_code == 200
+    assert response.json() == {"jobs": 1, "runs": 1, "audit": 1}
+    assert [job["id"] for job in store.list_jobs()] == [active["id"]]
+    assert store.list_artifacts("runs") == []
+    assert store.list_audit() == []
+    store.close()
+
+
 def test_synthetic_earthquake_fixture_retains_every_distinct_row(tmp_path):
-    from aion.perception import ingest_bytes
+    from neotrix.perception import ingest_bytes
 
     fixture = Path(__file__).resolve().parents[1] / "TEST_DATA" / "earthquakes_8394.csv"
     store = Store(tmp_path / "large-fixture.sqlite3")

@@ -1,6 +1,6 @@
-from aion import api
-from aion.forge_pipeline import SolutionSpec, execute_pipeline
-from aion.storage import Store
+from neotrix import api
+from neotrix.forge_pipeline import SolutionSpec, execute_pipeline
+from neotrix.storage import Store
 from fastapi.testclient import TestClient
 
 

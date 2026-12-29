@@ -1,0 +1,52 @@
+{
+  "measured_at": "2026-12-29T14:44:01.887633+00:00",
+  "fixture": "TEST_DATA\\temporal_trends.csv",
+  "scope": "controlled synthetic benchmark; no remote AI and no representative global universe",
+  "documents": 48,
+  "runtime_seconds": 13.056,
+  "retrieval": {
+    "hybrid": {
+      "precision_at_5": 1.0,
+      "recall_at_5": 0.2083,
+      "mrr": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    "keyword_baseline": {
+      "precision_at_5": 1.0,
+      "recall_at_5": 0.2083,
+      "mrr": 1.0,
+      "ndcg_at_5": 1.0
+    },
+    "hybrid_latency_ms": 44.65
+  },
+  "analysis": {
+    "signals": 11,
+    "clusters": 2,
+    "forecasts": 11,
+    "opportunities": 12
+  },
+  "clusters": {
+    "mean_coherence": 1.0,
+    "silhouette_cosine": 1.0
+  },
+  "historical_replay": {
+    "windows": 96,
+    "mae": 0.9270833333333334,
+    "rmse": 1.1770372409854613,
+    "baseline_mae": 0.9166666666666666,
+    "undated": 0,
+    "horizon_days": 7,
+    "min_history_days": 14
+  },
+  "agent": {
+    "status": "needs_validation",
+    "mode": "deterministic",
+    "findings": 11,
+    "review_rounds": 1
+  },
+  "unmeasured": [
+    "real-world lead time",
+    "forecast interval coverage on this fixture",
+    "numerical grounding accuracy"
+  ]
+}

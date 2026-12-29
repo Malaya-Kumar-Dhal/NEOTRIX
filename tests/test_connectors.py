@@ -1,5 +1,5 @@
 import pytest
-from aion.connectors import _url, normalize
+from neotrix.connectors import _url, normalize
 
 
 def test_named_connectors_normalize_without_inventing_dates():

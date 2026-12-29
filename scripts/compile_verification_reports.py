@@ -7,7 +7,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from aion.forecast_lab import compare_models
+from neotrix.forecast_lab import compare_models
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "TEST_REPORTS"
@@ -91,17 +91,17 @@ def main() -> int:
                             "expected_behavior": "All four earthquake sizes retain exact counts; preview, reset and confirmed delete work", "actual_behavior": row["status"],
                             "status": row["status"], "screenshot_path": ""})
     if not browser:
-        ui_rows.append({"page": "all", "component": "Playwright suite", "user_action": "Run VERIFY_AION.bat",
+        ui_rows.append({"page": "all", "component": "Playwright suite", "user_action": "Run VERIFY_NEOTRIX.bat",
                         "expected_behavior": "Browser suite executes against local API and UI", "actual_behavior": "Local services were not available; Playwright was not run",
                         "status": "BLOCKED", "screenshot_path": ""})
     write("ui_verification.csv", ["page", "component", "user_action", "expected_behavior", "actual_behavior", "status", "screenshot_path"], ui_rows)
 
-    defects = [{"defect_id": "AION-DATA-001", "severity": "high", "module": "perception/storage",
+    defects = [{"defect_id": "NEOTRIX-DATA-001", "severity": "high", "module": "perception/storage",
                 "description": "Rows with identical title, body, and dates but distinct metadata were deduplicated.",
                 "root_cause": "Content digest omitted non-text source columns.",
                 "resolution": "Hash complete normalized row with stable JSON serialization.",
                 "verification_status": "PASS" if any("retains_every_distinct_row" in row["name"] and row["status"] == "PASS" for row in backend) else "BLOCKED"},
-               {"defect_id": "AION-OPS-001", "severity": "medium", "module": "jobs/UI",
+               {"defect_id": "NEOTRIX-OPS-001", "severity": "medium", "module": "jobs/UI",
                 "description": "CPU, RAM, worker heartbeat, live logs, and timeout telemetry are missing.",
                 "root_cause": "Job storage has no process telemetry sampler or log stream.",
                 "resolution": "Batch percentage, processed counts, rate, and ETA now report during embedding; resource telemetry remains open.", "verification_status": "PARTIAL"}]
@@ -114,7 +114,7 @@ def main() -> int:
         {"requirement_id": "PIPELINE-SCALE", "requirement": "Complete pipeline at 100, 1,000, and 8,394 records", "implementation_status": "Implemented", "test_status": "BLOCKED", "evidence_path": "TEST_REPORTS/performance_benchmarks.csv", "remaining_blocker": "Only ingestion scale is benchmarked; full model pipeline runs for large fixtures remain unverified."},
         {"requirement_id": "GROQ", "requirement": "Groq-backed Council reasoning", "implementation_status": "Optional integration", "test_status": "BLOCKED", "evidence_path": "TEST_REPORTS/feature_verification.csv", "remaining_blocker": "GROQ_API_KEY was missing from the verification process. Set it in the API process environment and restart to verify remote reasoning; local fallback passed."},
         {"requirement_id": "TELEMETRY", "requirement": "Numeric live progress and worker/resource telemetry", "implementation_status": "Partial", "test_status": "FAIL", "evidence_path": "TEST_REPORTS/defect_report.csv", "remaining_blocker": "CPU/RAM, worker heartbeat, live execution logs, and timeout telemetry are missing."},
-        {"requirement_id": "UI", "requirement": "Browser verification of all pages and interactive flows", "implementation_status": "Playwright suite available", "test_status": "PASS" if browser else "BLOCKED", "evidence_path": "TEST_REPORTS/playwright-results.xml; TEST_SCREENSHOTS/", "remaining_blocker": "" if browser else "API and UI must be running at 127.0.0.1:8000 and :5173 before VERIFY_AION.bat."},
+        {"requirement_id": "UI", "requirement": "Browser verification of all pages and interactive flows", "implementation_status": "Playwright suite available", "test_status": "PASS" if browser else "BLOCKED", "evidence_path": "TEST_REPORTS/playwright-results.xml; TEST_SCREENSHOTS/", "remaining_blocker": "" if browser else "API and UI must be running at 127.0.0.1:8000 and :5173 before VERIFY_NEOTRIX.bat."},
     ]
     write("final_acceptance.csv", ["requirement_id", "requirement", "implementation_status", "test_status", "evidence_path", "remaining_blocker"], acceptance)
     return 1 if any(row["status"] == "FAIL" for row in backend + browser) else 0

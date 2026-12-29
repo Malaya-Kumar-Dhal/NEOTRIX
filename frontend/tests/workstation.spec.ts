@@ -90,17 +90,17 @@ test('dataset manager lists an uploaded fixture and opens its schema preview', a
 test('10,000 record temporal systems CSV uploads through the workstation', async ({ page }) => {
   test.setTimeout(180000)
   await page.goto('http://127.0.0.1:5173/')
-  const source=await readFile('../reports/aion_groq_test_dataset.csv')
+  const source=await readFile('../reports/neotrix_groq_test_dataset.csv')
   const responsePromise=page.waitForResponse(response=>response.url().includes('/api/ingest')&&response.request().method()==='POST',{timeout:150000})
   const started=Date.now()
-  await page.locator('input[type="file"]').setInputFiles({name:'aion_groq_test_dataset_ui.csv',mimeType:'text/csv',buffer:Buffer.concat([source,Buffer.from('\n')])})
+  await page.locator('input[type="file"]').setInputFiles({name:'neotrix_groq_test_dataset_ui.csv',mimeType:'text/csv',buffer:Buffer.concat([source,Buffer.from('\n')])})
   const response=await responsePromise
   expect(response.ok()).toBeTruthy()
   const payload=await response.json() as {dataset:{record_count:number}}
   expect(payload.dataset.record_count).toBe(10000)
-  console.log(`AION 10000-row UI upload response: ${Date.now()-started} ms`)
-  await expect(page.getByRole('status')).toContainText('aion_groq_test_dataset_ui.csv ingested.',{timeout:30000})
+  console.log(`NEOTRIX 10000-row UI upload response: ${Date.now()-started} ms`)
+  await expect(page.getByRole('status')).toContainText('neotrix_groq_test_dataset_ui.csv ingested.',{timeout:30000})
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Data sources'}).click()
-  await expect(page.getByText('aion_groq_test_dataset_ui.csv',{exact:true})).toBeVisible()
+  await expect(page.getByText('neotrix_groq_test_dataset_ui.csv',{exact:true})).toBeVisible()
   await page.screenshot({path:'../TEST_SCREENSHOTS/groq-10000-upload.png',fullPage:true})
 })

@@ -23,3 +23,12 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.tsbuildinfo
+
+.env
+.venv/
+.aion-test/
+release/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+__pycache__/

@@ -5,3 +5,47 @@
 .sidebar nav{overflow-y:auto;min-height:0}.sidebar{padding-top:18px}.brand{padding-bottom:20px}.nav-item{padding:9px 13px}.work-controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:20px 0}.work-controls input,.work-grid textarea{padding:11px 12px;color:#e4f0f0;background:#112936;border:1px solid #315261;border-radius:7px;outline:none}.work-controls input{min-width:160px;flex:1}.work-controls label,.work-grid label{display:grid;gap:7px;color:#9fbdc5;font-size:12px}.work-row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:15px;margin:9px 0;background:#102936;border:1px solid #294957;border-radius:8px;color:#dce8ed;text-align:left}.work-row span{display:grid;gap:5px}.work-row small{color:#83a2ae;font-size:11px}.work-click:hover{border-color:#75c8c3}.work-result{overflow:auto;max-height:460px;padding:18px;background:#071a25;border:1px solid #284a56;border-radius:8px;color:#c7e2dd;font-size:11px;line-height:1.6}.work-error{padding:12px;color:#ffd3c8;border:1px solid #995f52;border-radius:7px}.work-empty{padding:18px;border:1px dashed #345361;border-radius:8px;color:#8baab5}.work-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}.work-grid textarea{width:100%;min-height:270px;resize:vertical;font-family:monospace}@media(max-width:760px){.sidebar nav{overflow-x:auto;overflow-y:hidden}.work-grid{grid-template-columns:1fr}}
 .work-controls select{padding:11px 12px;color:#e4f0f0;background:#112936;border:1px solid #315261;border-radius:7px}
 .forge-input{display:block;width:100%;min-height:180px;padding:14px;color:#dce8ed;background:#0d2532;border:1px solid #315261;border-radius:8px;font:12px/1.5 monospace;resize:vertical}.forge-dag{display:flex;gap:12px;overflow:auto;padding:16px 0}.forge-dag-node{min-width:170px;max-width:300px;padding:14px;background:#153440;border:1px solid #4a7880;border-radius:8px;color:#dce8ed}.forge-dag-node small,.forge-dag-node span,.forge-dag-node em{display:block;color:#8eabb4;font-size:11px}.forge-dag-node strong{display:block;margin:7px 0;font-size:14px}.forge-dag-node em{margin-top:9px;font-style:normal}.forge-dag-node pre{max-height:190px;overflow:auto;font-size:10px}.graph-explorer-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:760px){.graph-explorer-grid{grid-template-columns:1fr}}
+
+/* A restrained layer of light and motion over the existing command center. */
+.app-shell{background:radial-gradient(ellipse at 78% -8%,#22505a55,transparent 42%),radial-gradient(ellipse at 5% 85%,#17394855,transparent 48%),#08121d}
+.sidebar{background:linear-gradient(155deg,#0d202c,#0a1824 60%);box-shadow:12px 0 36px #020b1426;z-index:2}
+.brand-mark{background:linear-gradient(145deg,#28546288,#102b3a);box-shadow:inset 0 1px #a6e6de30,0 0 26px #52bebd20}
+.brand strong{background:linear-gradient(100deg,#f1f8f5,#9bdad6);background-clip:text;color:transparent;text-shadow:0 0 30px #79d4d119}
+.nav-item,.button,.metric,.panel,.work-row,.source-document{transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.nav-item:hover{transform:translateX(2px)}
+.nav-item.active{box-shadow:inset 0 1px #9ce1df19,0 3px 15px #020b1426}
+.nav-item.active i{box-shadow:0 0 10px #6bc7c380}
+.topbar{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 24px #020b1417}
+.hero{background:radial-gradient(circle at 82% 28%,#39727c33,transparent 40%),linear-gradient(111deg,#193944,#102637 70%);box-shadow:inset 0 1px #b3e2dc1a,0 14px 38px #020b142b}
+.metric,.panel,.item-card,.work-row{box-shadow:inset 0 1px #b6e6dc0d,0 8px 24px #020b141f}
+.metric:hover,.panel:hover,.work-row:hover{border-color:#3c6670;box-shadow:inset 0 1px #b6e6dc17,0 12px 30px #020b1429}
+.button:hover:not(:disabled),.item-card:hover,.source-document:hover{box-shadow:0 9px 24px #020b1438}
+.button:hover:not(:disabled){transform:translateY(-1px)}
+.chart-panel,.graph-frame{border-color:#345360;box-shadow:inset 0 1px #b6e6dc14,0 10px 28px #020b1426}
+.overview,.collection{animation:page-arrive .38s ease-out both}
+.metric,.panel,.item-card{animation:surface-arrive .46s ease-out both}
+.metrics .metric:nth-child(2),.card-grid .item-card:nth-child(3n + 2){animation-delay:45ms}
+.metrics .metric:nth-child(3),.card-grid .item-card:nth-child(3n){animation-delay:90ms}
+.metrics .metric:nth-child(4){animation-delay:135ms}
+.button:disabled{box-shadow:inset 0 0 0 1px #88d6cf2b}
+.button:disabled svg{animation:processing-breathe 1.7s ease-in-out infinite}
+@keyframes page-arrive{from{opacity:.8;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes surface-arrive{from{opacity:.85;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes processing-breathe{50%{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.overview,.collection,.metric,.panel,.item-card,.button:disabled svg{animation:none}.nav-item,.button,.metric,.panel,.work-row,.source-document,.item-card{transition:none}}
+
+/* Keep the brand and status in the sidebar's fixed flex tracks. */
+.sidebar{overflow:hidden;min-width:0}
+.sidebar .brand,.sidebar .sidebar-label,.sidebar .sidebar-bottom{flex:none}
+.sidebar nav{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow-x:clip;overflow-y:auto;padding:0 4px 2px 0;scrollbar-width:thin;scrollbar-color:#386d73 #102531}
+.sidebar nav::-webkit-scrollbar{width:6px}
+.sidebar nav::-webkit-scrollbar-track{background:#102531;border-radius:6px}
+.sidebar nav::-webkit-scrollbar-thumb{background:#386d73;border-radius:6px}
+.sidebar nav::-webkit-scrollbar-thumb:hover{background:#5ba3a5}
+.sidebar .nav-item{min-width:0;flex:none}
+.sidebar .nav-item span{min-width:0;white-space:normal}
+.sidebar .nav-item:hover{transform:none}
+.sidebar .brand>span:last-child{min-width:0}
+.sidebar .cycle-steps{flex-wrap:wrap}
+@media(max-width:1100px){.sidebar .brand strong{font-size:18px;letter-spacing:.1em}.sidebar .brand small{font-size:7px;letter-spacing:.1em}}
+@media(max-width:760px){.sidebar{height:min(100vh,640px);min-height:320px;display:flex;padding:14px 10px}.sidebar .brand{padding:5px 12px 14px}.sidebar .brand small,.sidebar .sidebar-label,.sidebar .sidebar-bottom{display:block}.sidebar .sidebar-label{margin-bottom:8px}.sidebar nav{display:flex;flex-direction:column;overflow-x:clip;overflow-y:auto}.sidebar .nav-item{width:100%;padding:9px 13px}.sidebar .nav-item span{display:block}.sidebar .sidebar-bottom{padding-top:8px}}

@@ -1,10 +1,34 @@
 from hashlib import sha256
 
 import numpy as np
-from aion import dense_memory
-from aion.storage import Store
+from neotrix import dense_memory
+from neotrix.storage import Store
 
 
+def test_hosted_qdrant_uses_server_side_credentials(tmp_path, monkeypatch):
+    import qdrant_client
+
+    captured = {}
+
+    class Client:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def close(self):
+            pass
+
+    monkeypatch.setenv("NEOTRIX_QDRANT_URL", "https://vectors.example.org")
+    monkeypatch.setenv("NEOTRIX_QDRANT_API_KEY", "server-only-key")
+    monkeypatch.setattr(qdrant_client, "QdrantClient", Client)
+    store = Store(tmp_path / "hosted.sqlite3")
+    try:
+        memory = dense_memory.DenseMemory(store)
+        assert captured["url"] == "https://vectors.example.org"
+        assert captured["api_key"] == "server-only-key"
+        assert memory.path is None
+        memory.close()
+    finally:
+        store.close()
 class FakeEncoder:
     def get_embedding_dimension(self):
         return 3

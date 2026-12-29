@@ -1,6 +1,6 @@
 import pytest
-from aion import api, graphrag
-from aion.storage import Store
+from neotrix import api, graphrag
+from neotrix.storage import Store
 from fastapi import HTTPException
 
 

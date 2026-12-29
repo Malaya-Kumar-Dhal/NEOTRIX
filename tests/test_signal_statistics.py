@@ -1,4 +1,4 @@
-from aion.signal_statistics import bayesian_change_probability, diagnostics, hawkes_fit
+from neotrix.signal_statistics import bayesian_change_probability, diagnostics, hawkes_fit
 
 
 def test_change_and_burst_diagnostics_are_computed():

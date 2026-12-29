@@ -1,5 +1,5 @@
-from aion.historical import snapshot
-from aion.storage import Store
+from neotrix.historical import snapshot
+from neotrix.storage import Store
 
 
 def test_snapshot_does_not_see_future_or_late_ingestion(tmp_path):

@@ -1,7 +1,7 @@
 import time
 
-from aion.jobs import submit
-from aion.storage import Store
+from neotrix.jobs import submit
+from neotrix.storage import Store
 
 
 def test_analysis_job_persists_across_store_reopen(tmp_path):

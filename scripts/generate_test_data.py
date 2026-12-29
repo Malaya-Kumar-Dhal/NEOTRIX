@@ -1,4 +1,4 @@
-"""Generate deterministic synthetic AION acceptance fixtures (no real-world data)."""
+"""Generate deterministic synthetic NEOTRIX acceptance fixtures (no real-world data)."""
 from __future__ import annotations
 
 import csv

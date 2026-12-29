@@ -1,5 +1,5 @@
 import numpy as np
-from aion import stream_density
+from neotrix import stream_density
 
 
 class Encoder:
@@ -30,3 +30,20 @@ def test_incremental_microclusters_reuse_state_and_support_signals(monkeypatch):
     assert new["indexed_new"] == 1
     assert new["clusters"][0]["id"] == cluster["id"]
     assert len(new["clusters"][0]["evidence_ids"]) == 3
+
+
+def test_stream_reuses_existing_embeddings(monkeypatch):
+    class NoReencode:
+        def encode(self, *_args, **_kwargs):
+            raise AssertionError("existing dense vectors should be reused")
+
+    monkeypatch.setattr(stream_density, "_encoder", NoReencode)
+    docs = [{"id": "a", "source": "one", "title": "Battery cell", "text": "battery",
+             "observed_at": "2025-01-01T00:00:00Z"},
+            {"id": "b", "source": "two", "title": "Battery system", "text": "battery",
+             "observed_at": "2025-02-01T00:00:00Z"}]
+
+    result = stream_density.update_stream(docs, vectors=np.array([[1.0, 0.0], [1.0, 0.0]]))
+
+    assert result["indexed_new"] == 2
+    assert len(result["clusters"]) == 1

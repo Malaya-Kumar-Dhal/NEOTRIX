@@ -1,35 +1,38 @@
-# Groq integration report
+# NEOTRIX Groq integration report
 
-## Implemented
+## Live verification
 
-- Added a centralized server-side Groq provider using the official Python SDK. `GROQ_ENABLED`, `GROQ_API_KEY`, configurable model, timeout, retries, and token limit are read from the API process environment. The default model is `openai/gpt-oss-120b`.
-- Added model-list availability checks before chat completions, synchronous/asynchronous calls, streaming, JSON mode with Pydantic schema validation, bounded SDK retries/timeouts, an in-process 5-minute response cache, and sanitized request/token/latency/rate-limit telemetry.
-- Routed Council structured hypotheses and FORGE workflow proposals through the provider. Their deterministic fallback and typed validation remain in place; FORGE still requires explicit approval before execution.
-- Added one bounded, schema-validated orchestrator interpretation call after deterministic RADAR, cluster, and forecast calculations. It can explain those outputs and cite retrieved evidence, while preventing the LLM from changing numeric engine results. Results are stored under `ai_insights` and exposed to Settings.
-- Added `/api/ai/status`, `/api/ai/check`, and `/api/ai/chat`. Assistant context is retrieved from stored evidence and returned with evidence IDs. The Settings page displays provider state, counters, actual recorded activity, engine configuration, and a grounded assistant form.
-- Added a user-triggered, bounded PERCEPTION classification action to Data Sources. It analyzes a maximum of twelve stored sample records and returns typed field roles, quality caveats, possible relationships, and uncertainty without mutating source records.
-- Added a reproducible 10,000-record synthetic systems dataset at `reports/aion_groq_test_dataset.csv` with timestamps, categorical fields, correlated numeric measures, seasonality, a growing trend, a structural change, missing values, and injected anomalies.
+- The API loaded the existing root `.env` value without displaying it. `.env` is ignored by Git and excluded from release packaging. The project file takes precedence over stale process variables.
+- DNS for `api.groq.com` resolved. HTTPS completed with TLS 1.3; the root path returned HTTP 404, which confirms transport reachability.
+- Groq returned 11 available model IDs, including `openai/gpt-oss-120b`.
+- A direct official SDK completion succeeded: 78 prompt tokens, 34 completion tokens, 430.1 ms. Response text was not recorded.
+- The restarted NEOTRIX API returned `GET /api/health` with `status=ok` and `ready=true`. `POST /api/ai/check` reported the configured model available.
+- Real structured PERCEPTION inference succeeded through `POST /api/ai/classify/{dataset_id}` on the uploaded 10,000-row dataset. The API validated the response and recorded 2,708 prompt tokens, 831 completion tokens, and about 2.2 seconds.
+- The live Council Strategist returned `mode=groq` with one structured finding, using stored evidence.
+- FORGE generation called Groq but rejected its response during `WorkflowSpec` validation, then returned the deterministic recovery proposal with `status=awaiting_approval`. No proposal was approved or executed.
+- The evidence-grounded assistant returned HTTP 502 because Groq rejected the generated JSON (`json_validate_failed`). This remains an open structured-response issue.
 
-## Verification state
+## Local analytical verification
 
-The local suite covers existing Council and FORGE behavior, schema parsing, mocked rate-limit/network/model errors, and deterministic fallback. A live verification read the configured credential from Windows User scope without printing it. The original API process did not inherit it; after restarting the API with the User-scoped value passed into its environment, `/api/ai/status` reported `configured=true`.
+The full deterministic pipeline completed on 10,000 synthetic records in about 152 seconds. It persisted 31 signals, 15 semantic clusters, 31 forecasts, and 12 opportunities. The dense vectors are reused by temporal and streaming clustering; HDBSCAN uses a compact PCA projection above 2,000 records. The exponential Hawkes objective now updates kernel intensity in linear time. Forecast model comparison is capped at six distinct signal histories per run; the remaining signals retain the deterministic local forecast and uncertainty interval.
 
-Groq's model-list request returned `PermissionDeniedError` (HTTP 403). A minimal live completion through the backend provider also returned HTTP 403 for both `openai/gpt-oss-120b` (3.412 s) and the documented `llama-3.1-8b-instant` diagnostic (3.316 s). No completion text or key was written to output. Available model IDs could not be retrieved, no inference succeeded, and token usage remained zero. This is consistent with a Groq permission restriction, though the exact organization/project policy could not be read from the API response. Groq documents 403 as permission restrictions and says model access can be restricted at organization/project level: [API error codes](https://console.groq.com/docs/errors), [model permissions](https://console.groq.com/docs/model-permissions). Check the organization and project model permissions and enable the required models. Invalid-credential and rate-limit responses were not observed live.
+The frontend production build passed, and the running UI returned HTTP 200 with the NEOTRIX page title. Targeted Python tests and Ruff results are recorded in `reports/feature_verification.csv`.
 
-The 10,000-record file was uploaded through the actual UI in 33.423 seconds and the API confirmed 10,000 records. Its full local analysis completed embeddings but remained in clustering without a progress update for about ten minutes; the job was cancelled. A resource sample during that run measured about 1.74 GB private memory. This is a **BLOCKED** full-pipeline acceptance check, not a passing result.
+## Remaining limits
 
-PERCEPTION classification, RADAR interpretation, temporal-cluster labeling, and forecast explanations are implemented but **NOT TESTED against live Groq**. Numeric/statistical engines remain deterministic. Dense memory continues to use the configured local BGE embedding model, not a Groq chat model; retrieval-grounded reasoning is provided by the assistant.
-
-The provider does not persist prompts, completions, API keys, or raw exception text. Telemetry is process-local and resets when the API process restarts. The SDK handles retry/backoff for retryable server and rate-limit responses according to its configured retry count. No remote behavior is claimed from local tests.
+- Assistant chat needs a schema-generation recovery path for Groq `json_validate_failed` responses.
+- FORGE’s live structured proposal failed typed validation in this run; its deterministic fallback remained reviewable and awaiting explicit approval.
+- The complete multi-role Council HTTP route was not run end to end. The live Strategist step was verified; deterministic Council regression tests remain in the suite.
+- No Groq response text or API key was saved in reports, logs, source, or screenshots.
 
 ## Setup
 
-Copy `.env.example` to `.env` and set `GROQ_API_KEY` in the API server environment (or export it before launching the API). Keep the file private and untracked. Set `GROQ_MODEL` to a model available to the account. Restart the API, use **Settings → Verify model availability**, and check `GET /api/ai/status`. The assistant, Council, and FORGE provider paths then use the server-side key. Without the key, Council and FORGE retain their deterministic paths; assistant calls return an explicit service-unavailable response.
+Put `GROQ_API_KEY`, `GROQ_ENABLED=true`, and `GROQ_MODEL=openai/gpt-oss-120b` in the ignored project-root `.env`. The backend loads it on startup. Start the application with `START_NEOTRIX.bat`, then open `http://127.0.0.1:5173`. Internal Python module and Windows script names remain compatible with existing checkouts.
 
 ## Artifacts
 
+- `reports/neotrix_groq_test_dataset.csv`
 - `reports/groq_integration_report.csv`
 - `reports/feature_verification.csv`
 - `reports/model_performance.csv`
 - `reports/api_latency.csv`
-- `reports/aion_groq_test_dataset.csv`

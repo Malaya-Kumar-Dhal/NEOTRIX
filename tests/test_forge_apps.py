@@ -5,14 +5,14 @@ import zipfile
 
 import httpx
 import pytest
-from aion import api
-from aion.forge_apps import (
+from neotrix import api
+from neotrix.forge_apps import (
     WorkflowSpec,
     compose_workflow,
     execute_workflow,
     generate_workflow,
 )
-from aion.storage import Store
+from neotrix.storage import Store
 from fastapi import HTTPException
 
 
@@ -50,13 +50,14 @@ def test_five_additional_generated_applications(title, rows, expected):
 
 
 def test_composer_labels_local_mode_without_credentials(monkeypatch):
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setattr("neotrix.forge_apps.is_configured", lambda: False)
     spec, mode = compose_workflow({"title": "Anomaly screening"}, [{"x": i} for i in range(8)])
     assert mode == "deterministic"
     assert spec.nodes[2].op == "anomaly"
 
 
 def test_dag_validation_and_approval_history(tmp_path, monkeypatch):
+    monkeypatch.setattr("neotrix.forge_apps.is_configured", lambda: False)
     with pytest.raises(ValueError, match="cycle"):
         WorkflowSpec.model_validate({"title": "Bad graph", "input_columns": ["x"], "nodes": [
             {"id": "data", "op": "input"},
@@ -86,6 +87,7 @@ def test_dag_validation_and_approval_history(tmp_path, monkeypatch):
 
 
 def test_forge_http_integration_with_explicit_lifespan(tmp_path, monkeypatch):
+    monkeypatch.setattr("neotrix.forge_apps.is_configured", lambda: False)
     store = Store(tmp_path / "http.sqlite3")
     monkeypatch.setattr(api, "get_store", lambda: store)
 

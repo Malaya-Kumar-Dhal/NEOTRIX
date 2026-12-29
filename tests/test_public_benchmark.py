@@ -1,4 +1,4 @@
-from aion.public_benchmark import (
+from neotrix.public_benchmark import (
     GROUND_TRUTH,
     SCENARIOS,
     _months,

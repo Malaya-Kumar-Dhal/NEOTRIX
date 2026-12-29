@@ -1,5 +1,5 @@
 import numpy as np
-from aion import temporal_clusters
+from neotrix import temporal_clusters
 
 
 class Encoder:
@@ -39,3 +39,21 @@ def test_cluster_dormancy_revival_and_explainable_support(monkeypatch):
     assert revived["id"] == dormant["id"] and revived["lifecycle"] == "revival"
     assert revived["independent_corroboration"] > 0
     assert "semantic_drift" in revived
+
+
+def test_cluster_reuses_existing_embeddings(monkeypatch):
+    class NoReencode:
+        def encode(self, *_args, **_kwargs):
+            raise AssertionError("existing dense vectors should be reused")
+
+    monkeypatch.setattr(temporal_clusters, "_encoder", NoReencode)
+    docs = [{"id": "a", "source": "one", "title": "Battery cell", "text": "battery",
+             "published_at": "2025-01-01T00:00:00Z"},
+            {"id": "b", "source": "two", "title": "Battery system", "text": "battery",
+             "published_at": "2025-02-01T00:00:00Z"}]
+    vectors = np.array([[1.0, 0.0], [1.0, 0.0]], dtype=np.float32)
+
+    result = temporal_clusters.discover_clusters(docs, vectors=vectors)
+
+    assert len(result) == 1
+    assert result[0]["evidence_ids"] == ["a", "b"]

@@ -1,0 +1,153 @@
+{
+  "dataset": "deterministic synthetic fixture",
+  "seed": 42,
+  "documents": 36,
+  "signal_precision": 0.5,
+  "signal_recall": 1.0,
+  "signal_f1": 0.6667,
+  "signal_false_positives": 3,
+  "cluster_count": 3,
+  "cluster_identity_stability": 1.0,
+  "graph_nodes": 2,
+  "graph_observed_edges": 0,
+  "replay": {
+    "windows": 3,
+    "mae": 0.0,
+    "rmse": 0.0,
+    "baseline_mae": 0.0,
+    "undated": 0,
+    "horizon_days": 7,
+    "min_history_days": 14
+  },
+  "forecast_model_comparisons": [
+    {
+      "model": "naive",
+      "status": "evaluated",
+      "windows": 4,
+      "fit_warnings": 0,
+      "mae": 1.5,
+      "rmse": 1.5811,
+      "interval_coverage": 0.0,
+      "interval_windows": 1,
+      "mean_interval_width": 3.6,
+      "residuals": [
+        -1.0,
+        2.0,
+        -1.0,
+        2.0
+      ]
+    },
+    {
+      "model": "mean",
+      "status": "evaluated",
+      "windows": 4,
+      "fit_warnings": 0,
+      "mae": 1.0,
+      "rmse": 1.4142,
+      "interval_coverage": 0.0,
+      "interval_windows": 1,
+      "mean_interval_width": 3.2,
+      "residuals": [
+        0.0,
+        2.0,
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "model": "holt",
+      "status": "evaluated",
+      "windows": 4,
+      "fit_warnings": 0,
+      "mae": 0.9192,
+      "rmse": 0.9259,
+      "interval_coverage": 1.0,
+      "interval_windows": 1,
+      "mean_interval_width": 2.0175,
+      "residuals": [
+        -0.8214,
+        1.0556,
+        -0.8,
+        1.0
+      ]
+    },
+    {
+      "model": "holt_winters",
+      "status": "evaluated",
+      "windows": 4,
+      "fit_warnings": 0,
+      "mae": 0.125,
+      "rmse": 0.25,
+      "interval_coverage": 1.0,
+      "interval_windows": 1,
+      "mean_interval_width": 0.8,
+      "residuals": [
+        -0.0,
+        0.5,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "model": "arima",
+      "status": "evaluated",
+      "windows": 4,
+      "fit_warnings": 0,
+      "mae": 1.6576,
+      "rmse": 2.0031,
+      "interval_coverage": 0.0,
+      "interval_windows": 1,
+      "mean_interval_width": 4.7718,
+      "residuals": [
+        0.7903,
+        2.7848,
+        0.3022,
+        2.7531
+      ]
+    },
+    {
+      "model": "xgboost",
+      "status": "evaluated",
+      "windows": 4,
+      "fit_warnings": 0,
+      "mae": 0.9486,
+      "rmse": 1.1972,
+      "interval_coverage": 0.0,
+      "interval_windows": 1,
+      "mean_interval_width": 2.6556,
+      "residuals": [
+        -0.4046,
+        1.5586,
+        0.0602,
+        1.771
+      ]
+    },
+    {
+      "model": "lightgbm",
+      "status": "evaluated",
+      "windows": 4,
+      "fit_warnings": 0,
+      "mae": 0.8598,
+      "rmse": 0.995,
+      "interval_coverage": 1.0,
+      "interval_windows": 1,
+      "mean_interval_width": 2.496,
+      "residuals": [
+        -0.0335,
+        1.3335,
+        0.9061,
+        1.1662
+      ]
+    }
+  ],
+  "retrieval": {
+    "dense_recall_at_5": 0.625,
+    "hybrid_recall_at_5": 0.625,
+    "dense_reciprocal_rank": 1.0,
+    "hybrid_reciprocal_rank": 1.0
+  },
+  "indexed_vectors": 36,
+  "forge_execution_success": true,
+  "runtime_seconds": 63.998,
+  "python_tracemalloc_peak_mb": 357.993
+}
