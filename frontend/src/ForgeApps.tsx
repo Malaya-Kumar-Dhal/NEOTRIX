@@ -13,9 +13,10 @@ export function ForgeStudioAdvanced(){
   const qc=useQueryClient();const opportunities=useQuery({queryKey:['opportunities'],queryFn:()=>list('/opportunities')});
   const apps=useQuery({queryKey:['forge-apps'],queryFn:()=>request('/forge/apps') as Promise<App[]>});
   const [opportunityId,setOpportunityId]=useState(''),[selectedId,setSelectedId]=useState(''),[error,setError]=useState('');
+  const [generatedApp,setGeneratedApp]=useState<App|null>(null);
   const [rows,setRows]=useState(json(Array.from({length:12},(_,i)=>({month:i+1,count:2+i%3+Math.floor(i/4)}))));
   const [specText,setSpecText]=useState('');const [run,setRun]=useState<Run|null>(null);
-  const selected=apps.data?.find(a=>a.id===selectedId)??null;
+  const selected=apps.data?.find(a=>a.id===selectedId)??(generatedApp?.id===selectedId?generatedApp:null);
   const history=useQuery({queryKey:['forge-history',selectedId],queryFn:()=>request(`/forge/apps/${selectedId}/history`) as Promise<Run[]>,enabled:!!selectedId});
   const versions=useQuery({queryKey:['forge-versions',selectedId],queryFn:()=>request(`/forge/apps/${selectedId}/versions`) as Promise<App[]>,enabled:!!selectedId});
   const act=useMutation({mutationFn:async(action:'generate'|'approve'|'execute'|'version')=>{
@@ -26,7 +27,22 @@ export function ForgeStudioAdvanced(){
     }
     if(!selected)throw Error('Select an application');
     return request(`/forge/apps/${selected.id}/${action==='version'?'versions':action}`,{method:'POST',headers:{'Content-Type':'application/json'},body:action==='version'?specText:rows}) as Promise<Item>;
-  },onSuccess:(data,action)=>{setError('');if(action==='generate'||action==='version'){setSelectedId(String(data.id));setSpecText(json(data.spec))}else setRun(data as Run);void qc.invalidateQueries({queryKey:['forge-apps']});void qc.invalidateQueries({queryKey:['forge-history']});void qc.invalidateQueries({queryKey:['forge-versions']})},onError:e=>setError(String(e))});
+  },onSuccess:(data,action)=>{
+    setError('')
+    if(action==='generate'||action==='version'){
+      const created=data as App
+      setGeneratedApp(created);setSelectedId(created.id);setSpecText(json(created.spec))
+      qc.setQueryData<App[]>(['forge-apps'],old=>[...(old??[]).filter(app=>app.id!==created.id),created])
+    }else{
+      setRun(data as Run)
+      if(action==='approve'&&selected){
+        const approved={...selected,status:'approved'}
+        setGeneratedApp(approved)
+        qc.setQueryData<App[]>(['forge-apps'],old=>(old??[]).map(app=>app.id===approved.id?approved:app))
+      }
+    }
+    void qc.invalidateQueries({queryKey:['forge-apps']});void qc.invalidateQueries({queryKey:['forge-history']});void qc.invalidateQueries({queryKey:['forge-versions']})
+  },onError:e=>setError(String(e))});
   const exportApp=async()=>{if(!selected)return;try{const result=await request(`/forge/apps/${selected.id}/export`) as {filename:string;base64:string;content_type:string};const bytes=Uint8Array.from(atob(result.base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:result.content_type}));const anchor=document.createElement('a');anchor.href=url;anchor.download=result.filename;anchor.click();URL.revokeObjectURL(url)}catch(e){setError(String(e))}};
   return <section className="collection"><header className="section-header"><div><span className="eyebrow">FORGE / COMPOSITIONAL APPLICATIONS</span><h1>FORGE studio</h1><p>Inspect evidence, generate a bounded workflow, approve construction, and run it with new data.</p></div></header>
     <h2>Opportunity evidence</h2><div className="work-controls"><select aria-label="Opportunity" value={opportunityId} onChange={e=>setOpportunityId(e.target.value)}><option value="">Example forecasting objective</option>{opportunities.data?.map(o=><option key={String(o.id)} value={String(o.id)}>{label(o)}</option>)}</select></div>{opportunityId&&<pre className="work-result">{json(opportunities.data?.find(o=>String(o.id)===opportunityId))}</pre>}

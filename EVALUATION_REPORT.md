@@ -45,3 +45,11 @@ RADAR's false-positive rate among the two stable controls was 1.0 in every scena
 ## Final build verification
 
 The current build passed 53 Python tests, Ruff, and the TypeScript/Vite production build. The production JavaScript chunks are 98.81 KB for the application, 142.94 KB for React and 481.20 KB for charts; Vite issued no large-chunk warning. The public benchmark is reproducible from `benchmarks/data/hn_topic_metadata.json` with `python -m aion.public_benchmark --data benchmarks/data/hn_topic_metadata.json`. These tests do not establish accuracy on a representative global topic universe.
+
+## Dataset repair verification (2026-12-28)
+
+Deterministic synthetic fixtures are documented in `TEST_DATA/EXPECTED_RESULTS.md`. The local UI accepted all ten CSV fixtures. Before repair, the 100/1,000/8,394 earthquake uploads normalized to fewer documents because the deduplication digest omitted non-text source columns. The digest now includes the complete normalized row; the 8,394-row ingestion regression retains all 8,394. Exact repeated rows and identical file bytes remain deduplicated.
+
+The complete intelligence pipeline ran on the 20-row earthquake fixture in an isolated SQLite/Qdrant directory and persisted a run with 20 documents and 20 vectors. Final scale measurements in `TEST_REPORTS/performance_benchmarks.csv` cover ingestion only: 20 rows 0.041 s (491 rec/s), 100 rows 0.178 s (561 rec/s), 1,000 rows 1.563 s (640 rec/s), and 8,394 rows 20.512 s (409 rec/s). CPU percentages are process CPU time divided by wall time; peak OS RAM was not sampled. These measurements are host-specific and do not include the full embedding and analysis stages.
+
+The synthetic 24-period forecast fixture selected Holt with expanding-window MAE 0.7815; see `TEST_REPORTS/model_evaluation.csv`. This is fixture behavior, not evidence of general predictive superiority. Final verification passed 62 Python tests, Ruff, the frontend build, and all four Playwright tests. Full model pipeline runs at 100, 1,000, and 8,394 records, Groq remote reasoning (no `GROQ_API_KEY` was configured), resource telemetry, and larger-scale scientific calibration remain blocked or unverified.

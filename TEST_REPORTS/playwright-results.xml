@@ -1,0 +1,16 @@
+
+> aion-command-center@0.1.0 test:e2e
+> playwright test --reporter=junit
+
+<testsuites id="" name="" tests="4" failures="0" skipped="0" errors="0" time="25.683122">
+<testsuite name="tests\workstation.spec.ts" timestamp="2026-12-28T16:27:06.129Z" hostname="" tests="4" failures="0" skipped="0" time="24.992" errors="0">
+<testcase name="all fifteen workstation sections render" classname="tests\workstation.spec.ts" time="4.989">
+</testcase>
+<testcase name="FORGE generated application approval and rerun compute outputs" classname="tests\workstation.spec.ts" time="9.813">
+</testcase>
+<testcase name="forecast laboratory compares models and simulates scenarios" classname="tests\workstation.spec.ts" time="7.322">
+</testcase>
+<testcase name="dataset manager lists an uploaded fixture and opens its schema preview" classname="tests\workstation.spec.ts" time="2.868">
+</testcase>
+</testsuite>
+</testsuites>

@@ -1,4 +1,4 @@
-param([string]$OutputDirectory = "release")
+param([string]$OutputDirectory = "release", [string]$ArchiveName = "")
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath $PSScriptRoot).Path
@@ -12,11 +12,12 @@ New-Item -ItemType Directory -Path $output -Force | Out-Null
 
 $include = @(
   'backend/aion', 'backend/tests', 'backend/requirements.txt', 'backend/requirements.lock.txt',
-  'tests', 'benchmarks', 'examples', 'frontend/src', 'frontend/tests', 'frontend/screenshots',
-  'frontend/index.html', 'frontend/package.json', 'frontend/package-lock.json',
+  'tests', 'benchmarks', 'examples', 'scripts', 'reports', 'TEST_DATA', 'TEST_REPORTS', 'TEST_SCREENSHOTS',
+  'COMPLETION_CHECKLIST.md', 'frontend/src', 'frontend/tests', 'frontend/screenshots',
+  'frontend/index.html', 'frontend/package.json', 'frontend/package-lock.json', 'frontend/playwright.config.ts',
   'frontend/tsconfig.json', 'frontend/vite.config.ts',
   'pyproject.toml', 'README.md', 'ARCHITECTURE.md', 'BUILD_PROGRESS.md',
-  'EVALUATION_REPORT.md', 'SECURITY.md', 'PROJECT_SKILL.md',
+  'EVALUATION_REPORT.md', 'GROQ_INTEGRATION_REPORT.md', 'SECURITY.md', 'PROJECT_SKILL.md', '.env.example',
   'SETUP_AION.bat', 'START_AION.bat', 'VERIFY_AION.bat', 'PACKAGE_AION.ps1'
 )
 try {
@@ -28,7 +29,11 @@ try {
     Copy-Item -LiteralPath $source -Destination $destination -Recurse -Force
   }
   Set-Content -LiteralPath (Join-Path $bundle 'VERSION.txt') -Value $commit -Encoding utf8
-  $zip = Join-Path $output ("AION-$commit.zip")
+  $name = if ([string]::IsNullOrWhiteSpace($ArchiveName)) { "AION-$commit.zip" } else { $ArchiveName }
+  if ([IO.Path]::GetFileName($name) -ne $name -or -not $name.EndsWith('.zip', [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'ArchiveName must be a simple .zip filename.'
+  }
+  $zip = Join-Path $output $name
   if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
   Compress-Archive -LiteralPath $bundle -DestinationPath $zip -CompressionLevel Optimal
   Write-Output $zip

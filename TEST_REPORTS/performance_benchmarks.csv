@@ -1,0 +1,5 @@
+﻿dataset,record_count,pipeline_stage,execution_time_seconds,records_per_second,peak_ram_mb,average_cpu_percent,status
+earthquakes_20.csv,20,ingestion,0.040715,491.219,,76.75,PASS
+earthquakes_100.csv,100,ingestion,0.178329,560.76,,61.33,PASS
+earthquakes_1000.csv,1000,ingestion,1.563315,639.667,,58.97,PASS
+earthquakes_8394.csv,8394,ingestion,20.512024,409.223,,67.64,PASS

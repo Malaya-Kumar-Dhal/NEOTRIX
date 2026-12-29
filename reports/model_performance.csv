@@ -1,0 +1,6 @@
+Engine,Dataset,Metric,Value,Status,Notes
+Groq,Not tested,Prompt tokens,,NOT TESTED,No live Groq key configured
+Groq,Not tested,Completion tokens,,NOT TESTED,No live Groq key configured
+Groq,Not tested,Latency milliseconds,,NOT TESTED,No live Groq key configured
+ORACLE,synthetic fixture,Walk-forward MAE,0.7815,PASS,Fixture-only model selection; not a Groq-generated number
+RADAR,public Hacker News diagnostic,Restricted-universe false-positive rate,1.0,PASS,Four scenarios and two stable controls; not representative

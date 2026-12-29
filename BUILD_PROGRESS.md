@@ -76,3 +76,22 @@ The public Hacker News diagnostic cached 8,403 title-token records from 141 comp
 FORGE now has five additional generated-application tests covering classification, clustering, group testing, ratios and simulation, in addition to forecasting, anomaly detection and resource optimization. All use the same typed DAG executor and accept fresh inputs. Live Groq was unavailable because no key was configured; the fallback remains verified.
 
 Latest verification: 53 Python tests passed, Ruff passed, TypeScript/Vite production build passed without chunk warning. Final live Playwright and extracted release verification are the remaining gates for this build. Optional NeuralProphet, TFT and temporal graph neural models were not added because the current hardware-bound CPU workflow has no measured case for them. Broader scientific metrics and full security hardening remain open and must not be marked complete.
+
+## Dataset and final verification repair (2026-12-28)
+
+- Dataset IDs are created on upload. Data Sources lists, previews, selects for scoped analysis, resets derived output and confirms deletion. Vector IDs are removed on dataset deletion.
+- Legacy SQLite tables migrate dataset IDs and dataset content hashes in place. All writes name columns so old column order remains safe.
+- Exact file-byte duplicates reuse the original dataset. Document identity hashes every normalized source column; the 8,394-row fixture assertion retains all distinct events.
+- Dense indexing reports actual batch percentage, processed count, throughput and ETA and invokes the job checkpoint between batches. Retry is available for failed or cancelled jobs. Progress and cancellation callbacks have unit coverage.
+- Final batch run: 62 backend tests passed, Playwright passed 4/4, Ruff passed, the frontend production build passed, and ingestion benchmarks passed for 20/100/1,000/8,394 rows. Legacy schema migration, exact row identity, and retry paths are covered.
+- The complete pipeline is exercised on the 20-record fixture. Full model pipelines at 100, 1,000 and 8,394 records remain unverified; only ingestion is benchmarked at those scales. Peak OS RAM is not sampled. `GROQ_API_KEY` is absent from the verification process, so remote Groq is blocked while its local fallback remains tested.
+
+Final verification completed: `VERIFY_AION.bat` returned success on 2026-12-28 with 62 Python tests, Ruff, Vite production build, four Playwright tests, all four ingestion-size benchmarks, and CSV report generation passing. Six requested report CSVs and sixteen screenshots (fifteen pages plus executed FORGE) are present. The complete pipeline passed for 20 records. Full analysis at the three larger sizes, remote Groq, and full resource telemetry are explicitly blocked or incomplete; see `TEST_REPORTS/final_acceptance.csv`.
+
+## Groq integration and final delivery
+
+- Added the centralized official Groq SDK provider with server-only credentials, model listing checks, typed JSON validation, sync/async/stream interfaces, bounded input, timeout/retry settings, process-local response cache and sanitized usage/error telemetry.
+- Integrated dataset understanding, retrieved-evidence assistant responses, optional RADAR/cluster/forecast interpretation, Council reasoning, and typed FORGE proposals. Deterministic engine values and FORGE approval requirements remain enforced.
+- Generated and uploaded `reports/aion_groq_test_dataset.csv` through the browser UI: 10,000 rows persisted in 33.423 seconds. Full pipeline embedding completed, but clustering showed no progress for about ten minutes and the job was cancelled; a sample during the run showed 1.74 GB private memory. The 10k full pipeline is blocked.
+- Final automated checks: 71 Python tests passed, Ruff passed, Vite production build passed, and Playwright passed 5/5 including the 10k upload and all fifteen pages. No Groq key was configured, so live provider behavior and model metrics remain not tested; `/api/ai/status` reported zero requests and zero tokens.
+- Rebuilt and inspected `release/AION_FINAL.zip`: 5,915,877 bytes, 199 entries, required Groq report/dataset/screenshots present, no virtualenv, node_modules, credentials or test database.

@@ -1,0 +1,17 @@
+﻿page,component,user_action,expected_behavior,actual_behavior,status,screenshot_path
+Intelligence overview,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/intelligence-overview.png
+Data sources,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/data-sources.png
+Temporal memory,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/temporal-memory.png
+Signal radar,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/signal-radar.png
+Trend observatory,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/trend-observatory.png
+Knowledge graph,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/knowledge-graph.png
+Forecast laboratory,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/forecast-laboratory.png
+Opportunity explorer,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/opportunity-explorer.png
+AI council,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/ai-council.png
+FORGE studio,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/forge-studio.png
+Solution library,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/solution-library.png
+Historical replay,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/historical-replay.png
+Evaluation center,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/evaluation-center.png
+Engineering control,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/engineering-control.png
+Settings,navigation and primary view,Open page,Page heading renders; no API 5xx,PASS,PASS,TEST_SCREENSHOTS/settings.png
+Data sources,Dataset manager,dataset manager lists an uploaded fixture and opens its schema preview,"All four earthquake sizes retain exact counts; preview, reset and confirmed delete work",PASS,PASS,

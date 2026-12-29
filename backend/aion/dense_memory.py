@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import time
+from collections.abc import Callable
 from hashlib import sha256
 from pathlib import Path
 from threading import Lock
@@ -29,12 +31,15 @@ class DenseMemory:
         from qdrant_client import QdrantClient
 
         self.store = store
-        self.path = Path(path or os.getenv("AION_QDRANT_PATH", str(Path(store.conn.execute("PRAGMA database_list").fetchone()[2]).parent / "qdrant")))
+        database_path = Path(store.conn.execute("PRAGMA database_list").fetchone()[2])
+        default_path = database_path.parent / "qdrant" if database_path.name == "aion.sqlite3" else database_path.with_name(database_path.stem + ".qdrant")
+        self.path = Path(path or os.getenv("AION_QDRANT_PATH", str(default_path)))
         self.path.mkdir(parents=True, exist_ok=True)
         self.client = QdrantClient(path=str(self.path))
         self.collection = "aion_documents_bge_v1"
 
-    def index(self, documents: list[dict] | None = None, *, batch_size: int = 32) -> dict:
+    def index(self, documents: list[dict] | None = None, *, batch_size: int = 32,
+              progress: Callable[[dict], None] | None = None) -> dict:
         from qdrant_client.models import Distance, PointStruct, VectorParams
 
         documents = documents if documents is not None else self.store.list_documents(limit=10000)
@@ -46,7 +51,18 @@ class DenseMemory:
         if not self.client.collection_exists(self.collection):
             self.client.create_collection(self.collection, vectors_config=VectorParams(size=dimension, distance=Distance.COSINE))
         indexed = 0
+        started = time.perf_counter()
+        total = len(documents)
         for offset in range(0, len(documents), batch_size):
+            if progress:
+                elapsed = time.perf_counter() - started
+                done = min(offset, total)
+                rate = done / elapsed if elapsed and done else 0.0
+                remaining = (total - done) / rate if rate else None
+                percent = round(done / total * 100, 1) if total else 100.0
+                progress({"stage": f"embedding {done}/{total} ({percent}%) · {rate:.1f} records/s · ETA "
+                                   f"{remaining:.0f}s" if remaining is not None else
+                                   f"embedding {done}/{total} ({percent}%) · estimating ETA"})
             batch = documents[offset:offset + batch_size]
             ids = [int(sha256(d["id"].encode()).hexdigest()[:15], 16) for d in batch]
             existing = self.client.retrieve(self.collection, ids=ids, with_payload=False, with_vectors=False)
@@ -63,6 +79,19 @@ class DenseMemory:
                       for (doc, point_id), vector in zip(pending, vectors)]
             self.client.upsert(self.collection, points=points, wait=True)
             indexed += len(points)
+            if progress:
+                done = min(offset + len(batch), total)
+                elapsed = time.perf_counter() - started
+                rate = done / elapsed if elapsed else 0.0
+                remaining = (total - done) / rate if rate else None
+                percent = round(done / total * 100, 1) if total else 100.0
+                progress({"stage": f"embedding {done}/{total} ({percent}%) · {rate:.1f} records/s · ETA "
+                                   f"{remaining:.0f}s" if remaining is not None else
+                                   f"embedding {done}/{total} ({percent}%) · estimating ETA"})
+        if progress:
+            elapsed = time.perf_counter() - started
+            rate = total / elapsed if elapsed else 0.0
+            progress({"stage": f"embedding {total}/{total} (100%) · {rate:.1f} records/s · ETA 0s"})
         return {"indexed": indexed, "available": self.client.count(self.collection).count,
                 "model": os.getenv("AION_EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")}
 
@@ -80,6 +109,17 @@ class DenseMemory:
         permitted = {d["id"]: d for d in self.store.list_documents(limit=10000, as_of=as_of)}
         return [{**permitted[hit.payload["document_id"]], "dense_score": hit.score}
                 for hit in hits if hit.payload["document_id"] in permitted][:limit]
+
+    def delete_documents(self, document_ids: list[str]) -> int:
+        """Remove vectors for deleted source documents from the local index."""
+        if not document_ids or not self.client.collection_exists(self.collection):
+            return 0
+        from qdrant_client.models import FieldCondition, Filter, MatchAny
+
+        self.client.delete(self.collection, points_selector=Filter(must=[
+            FieldCondition(key="document_id", match=MatchAny(any=document_ids))
+        ]), wait=True)
+        return len(document_ids)
 
     def close(self) -> None:
         self.client.close()

@@ -39,6 +39,58 @@ def test_dense_memory_persists_and_obeys_availability(tmp_path, monkeypatch):
     reopened.close()
 
 
+def test_dense_index_reports_real_batch_progress(tmp_path, monkeypatch):
+    monkeypatch.setattr(dense_memory, "_encoder", FakeEncoder)
+    store = Store(tmp_path / "progress.sqlite3")
+    for index in range(3):
+        store.add_document({"source": "fixture", "title": f"Record {index}", "text": "evidence",
+                            "content_hash": str(index)})
+    reports = []
+    memory = dense_memory.DenseMemory(store, tmp_path / "vectors")
+    memory.index(batch_size=1, progress=reports.append)
+    assert any("0/3 (0.0%)" in report["stage"] for report in reports)
+    assert any("3/3 (100%)" in report["stage"] for report in reports)
+    memory.close()
+
+
+def test_qdrant_default_path_isolated_by_configured_database(tmp_path):
+    first = Store(tmp_path / "first.sqlite3")
+    second = Store(tmp_path / "second.sqlite3")
+    first_memory = dense_memory.DenseMemory(first)
+    second_memory = dense_memory.DenseMemory(second)
+    assert first_memory.path != second_memory.path
+    assert first_memory.path == tmp_path / "first.qdrant"
+    first_memory.close()
+    second_memory.close()
+    first.close()
+    second.close()
+
+
+def test_dense_index_checkpoint_can_cancel_between_batches(tmp_path, monkeypatch):
+    monkeypatch.setattr(dense_memory, "_encoder", FakeEncoder)
+    store = Store(tmp_path / "cancel.sqlite3")
+    for index in range(3):
+        store.add_document({"source": "fixture", "title": f"Record {index}", "text": "evidence",
+                            "content_hash": str(index)})
+    memory = dense_memory.DenseMemory(store, tmp_path / "vectors")
+    seen = []
+
+    def cancel_after_first_batch(progress):
+        seen.append(progress["stage"])
+        if "1/3" in progress["stage"]:
+            raise RuntimeError("cancel checkpoint")
+
+    try:
+        memory.index(batch_size=1, progress=cancel_after_first_batch)
+    except RuntimeError as exc:
+        assert str(exc) == "cancel checkpoint"
+    else:
+        raise AssertionError("Cancellation callback was not invoked")
+    assert any("1/3 (33.3%)" in item for item in seen)
+    assert memory.client.count(memory.collection).count == 1
+    memory.close()
+
+
 def test_dense_cutoff_reaches_beyond_recent_hits(tmp_path, monkeypatch):
     monkeypatch.setattr(dense_memory, "_encoder", FakeEncoder)
     store = Store(tmp_path / "cutoff.sqlite3")

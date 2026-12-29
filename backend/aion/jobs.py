@@ -35,7 +35,7 @@ def _execute(path: Path, job_id: str) -> None:
                 time.sleep(.2)
             store.update_job(job_id, status="running", progress=stage)
 
-        result = run_analysis(store, checkpoint=checkpoint)
+        result = run_analysis(store, checkpoint=checkpoint, dataset_id=store.get_job(job_id).get("dataset_id"))
         store.update_job(job_id, status="completed", progress="completed", result=result)
         store.audit("job_completed", {"job_id": job_id, "run_id": result["id"]})
     except JobCancelled:
@@ -57,10 +57,10 @@ def _schedule(path: Path, job_id: str) -> None:
     _pool.submit(_execute, path, job_id)
 
 
-def submit(store: Store) -> dict:
+def submit(store: Store, dataset_id: str | None = None) -> dict:
     if len([job for job in store.list_jobs(100) if job["status"] in {"queued", "running", "paused"}]) >= 32:
         raise ValueError("Analysis queue is full")
-    job = store.create_job("analysis")
+    job = store.create_job("analysis", dataset_id)
     _schedule(_path(store), job["id"])
     store.audit("job_queued", {"job_id": job["id"]})
     return job

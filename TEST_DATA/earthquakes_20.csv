@@ -1,0 +1,21 @@
+event_id,title,text,latitude,longitude,magnitude,region,event_date,published_at,observed_at
+EQ-20-00000,Earthquake near South Coast,Magnitude 2.1 earthquake recorded near South Coast.,33.25348,-113.73083,2.1,South Coast,2020-01-01,2020-01-01,2020-01-01
+EQ-20-00001,Earthquake near South Coast,Magnitude 3.7 earthquake recorded near South Coast.,34.62784,-119.0632,3.7,South Coast,2020-01-01,2020-01-01,2020-01-01
+EQ-20-00002,Earthquake near South Coast,Magnitude 2.2 earthquake recorded near South Coast.,39.04135,-115.55928,2.2,South Coast,2020-01-01,2020-01-01,2020-01-01
+EQ-20-00003,Earthquake near South Coast,Magnitude 2.2 earthquake recorded near South Coast.,33.60444,-117.23513,2.2,South Coast,2020-01-02,2020-01-02,2020-01-02
+EQ-20-00004,Earthquake near North Basin,Magnitude 4.1 earthquake recorded near North Basin.,38.27869,-112.23516,4.1,North Basin,2020-01-02,2020-01-02,2020-01-02
+EQ-20-00005,Earthquake near Central Ridge,Magnitude 3.7 earthquake recorded near Central Ridge.,36.95558,-114.50403,3.7,Central Ridge,2020-01-02,2020-01-02,2020-01-02
+EQ-20-00006,Earthquake near Central Ridge,Magnitude 2.5 earthquake recorded near Central Ridge.,32.80388,-117.28549,2.5,Central Ridge,2020-01-03,2020-01-03,2020-01-03
+EQ-20-00007,Earthquake near Central Ridge,Magnitude 3.7 earthquake recorded near Central Ridge.,36.30286,-118.64091,3.7,Central Ridge,2020-01-03,2020-01-03,2020-01-03
+EQ-20-00008,Earthquake near Central Ridge,Magnitude 2.4 earthquake recorded near Central Ridge.,39.71029,-117.76598,2.4,Central Ridge,2020-01-03,2020-01-03,2020-01-03
+EQ-20-00009,Earthquake near Central Ridge,Magnitude 3.8 earthquake recorded near Central Ridge.,33.69557,-118.91607,3.8,Central Ridge,2020-01-04,2020-01-04,2020-01-04
+EQ-20-00010,Earthquake near Central Ridge,Magnitude 7.2 earthquake recorded near Central Ridge.,32.30885,-112.19837,7.2,Central Ridge,2020-01-04,2020-01-04,2020-01-04
+EQ-20-00011,Earthquake near Central Ridge,Magnitude 3.5 earthquake recorded near Central Ridge.,38.1146,-117.8106,3.5,Central Ridge,2020-01-04,2020-01-04,2020-01-04
+EQ-20-00012,Earthquake near Central Ridge,Magnitude 3.5 earthquake recorded near Central Ridge.,34.03136,-113.46747,3.5,Central Ridge,2020-01-05,2020-01-05,2020-01-05
+EQ-20-00013,Earthquake near Central Ridge,Magnitude 2.0 earthquake recorded near Central Ridge.,34.95719,-117.98425,2.0,Central Ridge,2020-01-05,2020-01-05,2020-01-05
+EQ-20-00014,Earthquake near Central Ridge,Magnitude 2.8 earthquake recorded near Central Ridge.,35.11561,-116.41764,2.8,Central Ridge,2020-01-05,2020-01-05,2020-01-05
+EQ-20-00015,Earthquake near Central Ridge,Magnitude 2.1 earthquake recorded near Central Ridge.,35.46938,-112.5005,2.1,Central Ridge,2020-01-06,2020-01-06,2020-01-06
+EQ-20-00016,Earthquake near West Range,Magnitude 3.2 earthquake recorded near West Range.,38.01919,-114.93139,3.2,West Range,2020-01-06,2020-01-06,2020-01-06
+EQ-20-00017,Earthquake near North Basin,Magnitude 4.2 earthquake recorded near North Basin.,36.37893,-117.35925,4.2,North Basin,2020-01-06,2020-01-06,2020-01-06
+EQ-20-00018,Earthquake near West Range,Magnitude 2.3 earthquake recorded near West Range.,34.65446,-118.65954,2.3,West Range,2020-01-07,2020-01-07,2020-01-07
+EQ-20-00019,Earthquake near South Coast,Magnitude 2.5 earthquake recorded near South Coast.,39.84581,-118.16176,2.5,South Coast,2020-01-07,2020-01-07,2020-01-07

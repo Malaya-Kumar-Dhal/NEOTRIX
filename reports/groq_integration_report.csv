@@ -1,0 +1,23 @@
+Scenario,Expected Result,Actual Result,Status,Execution Time,Evidence,Error Details
+Provider configuration without credentials,Provider reports not configured and does not expose secrets,API status reports configured=false,NOT TESTED,,/api/ai/status,No GROQ_API_KEY available
+Final live provider status,API status with no credential,API reports configured=false requests=0 tokens=0 and no recent activity,PASS,,GET /api/ai/status,No live inference possible
+Perception classification without key,Return explicit service unavailable with no fabricated output,Classification API returned HTTP 503,BLOCKED,,POST /api/ai/classify/{dataset_id},No GROQ_API_KEY available
+Configured model availability,Groq model listing confirms configured model,No live model-list request performed,NOT TESTED,,/api/ai/check,No GROQ_API_KEY available
+Successful inference,Schema-valid response and token/latency telemetry,No live inference performed,NOT TESTED,,Settings AI status,No GROQ_API_KEY available
+Mocked successful inference,Schema-valid response and token/latency telemetry,Fake SDK success recorded usage and schema output,PASS,,tests/test_ai_provider.py,No live Groq request
+Invalid credentials,Sanitized auth error and deterministic local fallback,No live auth request performed,NOT TESTED,,Provider failure boundary,No GROQ_API_KEY available
+Rate limit,Bounded SDK retry and rate-limit counter,No live rate-limit request performed,NOT TESTED,,Provider retry configuration,No Groq account available
+Mocked rate limit,Rate-limit error increments sanitized counter,Fake SDK RateLimitError was counted without exposing message,PASS,,tests/test_ai_provider.py,No live Groq request
+Unavailable model,Reject before inference after model listing check,Model-check path implemented; live model not checked,NOT TESTED,,ai_provider.check_model,No GROQ_API_KEY available
+Mocked unavailable model,Reject before inference after model listing check,Fake model listing rejected and inference was not called,PASS,,tests/test_ai_provider.py,No live model listing
+Malformed structured response,Pydantic validation rejects invalid JSON/schema,Validation path implemented; no remote response available,NOT TESTED,,ai_provider.infer,No GROQ_API_KEY available
+Mocked malformed response,Pydantic validation rejects invalid JSON/schema,Fake response failed Pydantic schema validation,PASS,,tests/test_ai_provider.py,No live Groq response
+Network timeout,Bounded timeout and sanitized error,Timeout path implemented; no network fault injected,NOT TESTED,,ai_provider.infer,No live provider available
+Mocked network failure,Sanitized transport failure is recorded,Fake connection failure exposes only its exception type,PASS,,tests/test_ai_provider.py,No live network fault
+Streaming inference,Return streamed SDK chunks,Fake SDK streamed chunks passed,PASS,,tests/test_ai_provider.py,No live Groq request; asynchronous SDK path remains untested
+Grounded AI assistant,Answer cites retrieved stored evidence,Endpoint and UI implemented; no live inference performed,NOT TESTED,,/api/ai/chat,No GROQ_API_KEY available
+Council Groq integration,Structured hypothesis validated and fallback preserved,Existing Council regression suite exercised,PASS,,tests/test_council_graph.py,Remote branch not exercised
+FORGE Groq integration,Typed DAG validated and approval boundary preserved,Existing FORGE regression suite exercised,PASS,,tests/test_forge_apps.py,Remote branch not exercised
+Orchestrator engine interpretation,Explain RADAR/cluster/forecast outputs while preserving computed metrics,Mock structured interpretation validated evidence IDs and retained source score,PASS,,tests/test_orchestrator_ai.py,No live Groq request
+10k UI upload,Upload generated dataset through workstation and verify saved row count,10000 rows persisted in 33.423 seconds,PASS,33.423 s,TEST_SCREENSHOTS/groq-10000-upload.png,
+10k full engine pipeline,Analyze uploaded dataset and persist deterministic engine outputs,Embedding finished but clustering had no progress for about ten minutes then job was cancelled,BLOCKED,~10 min,AION job 745be43e-e961-471c-9282-46ec36b49021; sampled private memory 1.74 GB,No completed engine results

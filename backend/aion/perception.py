@@ -98,10 +98,10 @@ def _keywords(text: str) -> list[str]:
     return sorted(counts, key=lambda x: (-counts[x], x))[:12]
 
 
-def ingest_bytes(store: Store, filename: str, data: bytes, source: str | None = None) -> list[dict]:
+def ingest_bytes(store: Store, filename: str, data: bytes, source: str | None = None, dataset_id: str | None = None) -> list[dict]:
     source = source or filename
     digest = hashlib.sha256(data).hexdigest()
-    store.add_raw(source, digest, data)
+    store.add_raw(source, digest, data, dataset_id=dataset_id)
     try:
         rows = _extract_rows(filename, data)
     except Exception as exc:
@@ -117,13 +117,21 @@ def ingest_bytes(store: Store, filename: str, data: bytes, source: str | None = 
             title = str(row.get("title") or row.get("name") or f"{filename} row {index + 1}")
             published_at = normalize_time(next((row[k] for k in ("published_at", "published", "publication_date", "date", "timestamp", "pubDate") if row.get(k)), None))
             observed_at = normalize_time(row.get("observed_at")) or now()
-            content_hash = hashlib.sha256(json.dumps({'title': title, 'text': body, 'published_at': published_at, 'observed_at': normalize_time(row.get('observed_at'))}, sort_keys=True).encode('utf-8')).hexdigest()
+            # Include the complete normalized row. Two source rows can share a
+            # title/body/date while still representing distinct observations
+            # (for example, different coordinates, magnitudes, or event IDs).
+            # Exact row repeats remain deduplicated by the stable JSON digest.
+            content_hash = hashlib.sha256(json.dumps(
+                {'row': row, 'title': title, 'text': body, 'published_at': published_at,
+                 'observed_at': normalize_time(row.get('observed_at'))},
+                sort_keys=True, default=str, separators=(",", ":")
+            ).encode('utf-8')).hexdigest()
             metadata = {"row": index, "file": filename, "keywords": _keywords(body),
                         "missing_fields": [k for k, v in row.items() if v is None or v == ""],
                         "fields": list(row)}
             if row.get("url"):
                 metadata["url"] = str(row["url"])
-            doc = store.add_document({"source": source, "title": title, "text": body,
+            doc = store.add_document({"dataset_id": dataset_id, "source": source, "title": title, "text": body,
                                       "published_at": published_at, "observed_at": observed_at,
                                       "ingested_at": now(), "content_hash": content_hash,
                                       "metadata": metadata})
@@ -131,7 +139,7 @@ def ingest_bytes(store: Store, filename: str, data: bytes, source: str | None = 
         except Exception as exc:  # noqa: BLE001 - preserve failed source rows in dead letters
             store.dead_letter(source, str(exc), json.dumps(raw, default=str))
     store.audit("ingest", {"source": source, "records": len(rows), "documents": len(output),
-                            "inserted": sum(d["inserted"] for d in output)})
+                            "inserted": sum(d["inserted"] for d in output)}, dataset_id=dataset_id)
     return output
 
 
