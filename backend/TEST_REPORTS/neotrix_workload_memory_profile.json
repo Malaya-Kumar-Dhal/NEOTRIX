@@ -1,0 +1,56 @@
+{
+  "fixture": "C:\\Users\\malay\\Desktop\\NEOTRIX\\TEST_DATA\\neotrix_temporal_regime_shift.csv",
+  "analysis_profile": "lightweight",
+  "records_ingested": 2993,
+  "analysis_summary": {
+    "signals": 30,
+    "clusters": 0,
+    "nodes": 17,
+    "edges": 45,
+    "forecasts": 30,
+    "opportunities": 12
+  },
+  "replay_windows": 0,
+  "council_status": "needs_validation",
+  "stages": [
+    {
+      "stage": "source_ingestion",
+      "wall_seconds": 3.983,
+      "rss_before_mb": 176.2,
+      "rss_peak_mb": 200.0,
+      "rss_delta_mb": 23.8,
+      "python_tracemalloc_peak_mb": 10.12
+    },
+    {
+      "stage": "lightweight_analysis",
+      "wall_seconds": 89.564,
+      "rss_before_mb": 197.13,
+      "rss_peak_mb": 371.36,
+      "rss_delta_mb": 174.22,
+      "python_tracemalloc_peak_mb": 85.13
+    },
+    {
+      "stage": "historical_forecasting",
+      "wall_seconds": 0.266,
+      "rss_before_mb": 370.34,
+      "rss_peak_mb": 373.26,
+      "rss_delta_mb": 2.93,
+      "python_tracemalloc_peak_mb": 84.33
+    },
+    {
+      "stage": "ai_council_deterministic_mode",
+      "wall_seconds": 159.045,
+      "rss_before_mb": 372.41,
+      "rss_peak_mb": 459.02,
+      "rss_delta_mb": 86.61,
+      "python_tracemalloc_peak_mb": 134.52
+    }
+  ],
+  "process_rss_peak_mb": 444.79,
+  "render_free_memory_limit_mb": 512,
+  "notes": [
+    "RSS is process working set sampled at 10 ms; short peaks can be under-sampled.",
+    "tracemalloc is reported separately and does not include native allocations.",
+    "AI Council used deterministic fallback; no provider request was made."
+  ]
+}

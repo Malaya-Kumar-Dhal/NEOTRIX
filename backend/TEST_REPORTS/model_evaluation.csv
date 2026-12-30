@@ -1,0 +1,8 @@
+﻿engine,model_name,dataset,evaluation_metric,expected_threshold,actual_value,status,limitations
+ORACLE,naive,forecasting.csv,MAE (expanding-window),evaluated on fixture,2.0625,PASS,"Synthetic 24-period fixture; exploratory diagnostic, not external accuracy evidence"
+ORACLE,mean,forecasting.csv,MAE (expanding-window),evaluated on fixture,4.0625,PASS,"Synthetic 24-period fixture; exploratory diagnostic, not external accuracy evidence"
+ORACLE,holt,forecasting.csv,MAE (expanding-window),evaluated on fixture,0.7815,PASS,"Synthetic 24-period fixture; exploratory diagnostic, not external accuracy evidence"
+ORACLE,holt_winters,forecasting.csv,MAE (expanding-window),evaluated on fixture,0.9598,PASS,"Synthetic 24-period fixture; exploratory diagnostic, not external accuracy evidence"
+ORACLE,arima,forecasting.csv,MAE (expanding-window),evaluated on fixture,2.341,PASS,"Synthetic 24-period fixture; exploratory diagnostic, not external accuracy evidence"
+ORACLE,xgboost,forecasting.csv,MAE (expanding-window),evaluated on fixture,5.8844,PASS,"Synthetic 24-period fixture; exploratory diagnostic, not external accuracy evidence"
+ORACLE,lightgbm,forecasting.csv,MAE (expanding-window),evaluated on fixture,4.0489,PASS,"Synthetic 24-period fixture; exploratory diagnostic, not external accuracy evidence"

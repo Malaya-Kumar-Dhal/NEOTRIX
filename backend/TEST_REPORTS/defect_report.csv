@@ -1,0 +1,3 @@
+﻿defect_id,severity,module,description,root_cause,resolution,verification_status
+NEOTRIX-DATA-001,high,perception/storage,"Rows with identical title, body, and dates but distinct metadata were deduplicated.",Content digest omitted non-text source columns.,Hash complete normalized row with stable JSON serialization.,PASS
+NEOTRIX-OPS-001,medium,jobs/UI,"CPU, RAM, worker heartbeat, live logs, and timeout telemetry are missing.",Job storage has no process telemetry sampler or log stream.,"Batch percentage, processed counts, rate, and ETA now report during embedding; resource telemetry remains open.",PARTIAL

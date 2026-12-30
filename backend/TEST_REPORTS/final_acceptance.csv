@@ -1,0 +1,7 @@
+﻿requirement_id,requirement,implementation_status,test_status,evidence_path,remaining_blocker
+DATA,Dataset upload/list/preview/delete/reset and scoped analysis,Implemented,PASS,TEST_REPORTS/feature_verification.csv,Dataset-specific derived artifact visibility remains global in some page APIs.
+PIPELINE-20,Run complete intelligence pipeline on 20-record earthquake fixture,Implemented,PASS,TEST_REPORTS/feature_verification.csv; TEST_SCREENSHOTS/engineering-control.png,
+PIPELINE-SCALE,"Complete pipeline at 100, 1,000, and 8,394 records",Implemented,BLOCKED,TEST_REPORTS/performance_benchmarks.csv,Only ingestion scale is benchmarked; full model pipeline runs for large fixtures remain unverified.
+GROQ,Groq-backed Council reasoning,Optional integration,BLOCKED,TEST_REPORTS/feature_verification.csv,GROQ_API_KEY was missing from the verification process. Set it in the API process environment and restart to verify remote reasoning; local fallback passed.
+TELEMETRY,Numeric live progress and worker/resource telemetry,Partial,FAIL,TEST_REPORTS/defect_report.csv,"CPU/RAM, worker heartbeat, live execution logs, and timeout telemetry are missing."
+UI,Browser verification of all pages and interactive flows,Playwright suite available,PASS,TEST_REPORTS/playwright-results.xml; TEST_SCREENSHOTS/,
