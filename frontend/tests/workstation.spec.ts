@@ -62,6 +62,44 @@ test('forecast laboratory compares models and simulates scenarios', async ({ pag
   await expect(page.getByRole('heading', { name: 'Adverse, baseline and favorable paths' })).toBeVisible()
 })
 
+test('generated temporal dataset completes analysis and populates all workstation sections', async ({ page }) => {
+  test.setTimeout(600000)
+  await page.goto('http://127.0.0.1:5173/')
+  const source=await readFile('../TEST_DATA/neotrix_temporal_regime_shift.csv')
+  const ingestionPromise=page.waitForResponse(response=>response.url().includes('/api/ingest')&&response.request().method()==='POST',{timeout:120000})
+  await page.locator('input[type="file"]').setInputFiles({name:'neotrix_temporal_regime_shift_e2e.csv',mimeType:'text/csv',buffer:source})
+  const ingestion=await ingestionPromise
+  expect(ingestion.ok()).toBeTruthy()
+  const imported=await ingestion.json() as {dataset:{id:string,record_count:number}}
+  expect(imported.dataset.record_count).toBe(2993)
+
+  const analysisPromise=page.waitForResponse(response=>response.url().includes('/api/analyze')&&response.request().method()==='POST',{timeout:480000})
+  await page.getByRole('button',{name:'Run analysis'}).click()
+  const completed=await analysisPromise
+  expect(completed.ok()).toBeTruthy()
+  const summary=await completed.json() as {signals:number,nodes:number,forecasts:number}
+  expect(summary.signals).toBeGreaterThan(0)
+  expect(summary.nodes).toBeGreaterThan(0)
+  expect(summary.forecasts).toBeGreaterThan(0)
+
+  const populated=await page.request.get('http://127.0.0.1:8000/api/signals')
+  expect(populated.ok()).toBeTruthy()
+  expect((await populated.json() as unknown[]).length).toBeGreaterThan(0)
+  const graph=await page.request.get('http://127.0.0.1:8000/api/graph')
+  expect(graph.ok()).toBeTruthy()
+  const graphPayload=await graph.json() as {nodes:unknown[],edges:unknown[]}
+  expect(graphPayload.nodes.length).toBeGreaterThan(0)
+  expect(graphPayload.edges.length).toBeGreaterThan(0)
+  for (const [navigation, heading] of sections) {
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: navigation }).click()
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+    const slug=navigation.toLowerCase().replaceAll(' ','-')
+    await page.screenshot({ path: `../TEST_SCREENSHOTS/populated-${slug}.png`, fullPage: true })
+  }
+  const deleted=await page.request.delete(`http://127.0.0.1:8000/api/datasets/${imported.dataset.id}`)
+  expect(deleted.ok()).toBeTruthy()
+})
+
 test('dataset manager lists an uploaded fixture and opens its schema preview', async ({ page }) => {
   test.setTimeout(180000)
   await page.goto('http://127.0.0.1:5173/')

@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 import httpx
 import pytest
 from pydantic import BaseModel
@@ -80,3 +78,22 @@ def test_rate_limit_never_selects_paid_model(monkeypatch):
     with pytest.raises(ai_provider.AIProviderError, match="rate limit"):
         ai_provider.infer("Evidence", engine="test", use_cache=False)
     assert attempted == ["openrouter/free", "free/model:free"]
+
+
+def test_timeout_is_reported_without_exposing_provider_details(monkeypatch):
+    monkeypatch.setenv("NEOTRIX_AI_ENABLED", "true")
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "unit-test-key")
+    monkeypatch.setenv("OPENROUTER_MODEL", "openrouter/free")
+    monkeypatch.setenv("NEOTRIX_AI_RETRIES", "0")
+    monkeypatch.setattr(ai_provider, "_provider_override", None)
+    monkeypatch.setattr(ai_provider, "_catalog", (float("inf"), [{"id": "free/model:free", "context_length": 1000,
+        "supported_parameters": []}]))
+
+    def timeout(*_args, **_kwargs):
+        raise httpx.ReadTimeout("private upstream endpoint")
+
+    monkeypatch.setattr(httpx, "post", timeout)
+    with pytest.raises(ai_provider.AIProviderError, match="timed out"):
+        ai_provider.infer("Evidence", engine="test", use_cache=False)
+    assert "private upstream endpoint" not in str(ai_provider.status())

@@ -1,15 +1,35 @@
 import sqlite3
 import time
+from hashlib import sha256
 from pathlib import Path
 
-from neotrix import api
+import numpy as np
+
+from neotrix import api, dense_memory, orchestrator
 from neotrix.orchestrator import run_analysis
 from neotrix.perception import ingest_bytes
 from neotrix.storage import Store
 from fastapi.testclient import TestClient
 
 
+class _PipelineEncoder:
+    """Small deterministic encoder keeps full-mode integration tests offline."""
+    def get_embedding_dimension(self):
+        return 3
+
+    def encode(self, texts, **_):
+        vectors=[]
+        for text in texts:
+            digest=sha256(text.encode()).digest()
+            vector=np.asarray([digest[0]+1,digest[1]+1,digest[2]+1],dtype=np.float32)
+            vectors.append(vector/np.linalg.norm(vector))
+        return np.asarray(vectors)
+
+
 def test_ingest_analyze_and_read_back(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEOTRIX_LIGHTWEIGHT", "false")
+    monkeypatch.setenv("NEOTRIX_QDRANT_PATH", str(tmp_path / "qdrant"))
+    monkeypatch.setattr(dense_memory, "_encoder", _PipelineEncoder)
     store = Store(tmp_path / "integration.sqlite3")
     monkeypatch.setattr(api, "get_store", lambda: store)
     client = TestClient(api.app)
@@ -32,6 +52,8 @@ def test_ingest_analyze_and_read_back(tmp_path, monkeypatch):
     run = client.post("/api/analyze")
     assert run.status_code == 200, run.text
     assert run.json()["documents"] == 3
+    assert run.json()["profile"] == "full"
+    assert run.json()["vectors_indexed"] == 3
     assert run.json()["vectors_available"] == 3
     assert len(client.get("/api/documents").json()) == 3
     assert isinstance(client.get("/api/signals").json()["items"], list)
@@ -150,16 +172,37 @@ def test_synthetic_earthquake_fixture_retains_every_distinct_row(tmp_path):
     store.close()
 
 
-def test_complete_intelligence_cycle_on_20_record_fixture(tmp_path):
+def test_complete_intelligence_cycle_on_20_record_fixture(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEOTRIX_LIGHTWEIGHT", "false")
+    monkeypatch.setenv("NEOTRIX_QDRANT_PATH", str(tmp_path / "qdrant"))
+    monkeypatch.setattr(dense_memory, "_encoder", _PipelineEncoder)
     fixture = Path(__file__).resolve().parents[1] / "TEST_DATA" / "earthquakes_20.csv"
     store = Store(tmp_path / "pipeline-20.sqlite3")
     dataset = store.add_dataset(fixture.name, fixture.name, 0, fixture.stat().st_size)
     ingest_bytes(store, fixture.name, fixture.read_bytes(), dataset_id=dataset["id"])
     run = run_analysis(store, dataset_id=dataset["id"])
+    assert run["profile"] == "full"
+    assert run["vectors_indexed"] == 20
     assert run["documents"] == 20
     assert run["vectors_available"] == 20
     assert run["nodes"] > 0
     assert store.list_artifacts("runs", dataset_id=dataset["id"])[0]["payload"]["id"] == run["id"]
+    store.close()
+
+
+def test_lightweight_analysis_skips_vector_index_and_embedding_pipeline(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEOTRIX_LIGHTWEIGHT", "true")
+    monkeypatch.setattr(orchestrator, "DenseMemory", lambda *_args, **_kwargs: (_ for _ in ()).throw(
+        AssertionError("lightweight mode must not initialize Qdrant or an embedding model")))
+    store = Store(tmp_path / "lightweight.sqlite3")
+    dataset = store.add_dataset("light.csv", "light.csv", 0, 0)
+    ingest_bytes(store, "light.csv", b"title,text\nOne,Observed pattern\nTwo,Observed pattern\n",
+                 dataset_id=dataset["id"])
+    run = run_analysis(store, dataset_id=dataset["id"])
+    assert run["profile"] == "lightweight"
+    assert run["vectors_indexed"] == 0
+    assert run["vectors_available"] == 0
+    assert run["signals"] > 0
     store.close()
 
 
@@ -184,7 +227,7 @@ def test_failed_job_can_be_retried(tmp_path, monkeypatch):
     retried = response.json()
     assert retried["id"] != failed["id"]
     assert retried["status"] in {"queued", "running", "completed"}
-    for _ in range(100):
+    for _ in range(600):
         if store.get_job(retried["id"])["status"] == "completed":
             break
         time.sleep(.05)

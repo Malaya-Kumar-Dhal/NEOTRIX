@@ -42,13 +42,22 @@ def detect_signals(documents: list[dict], *, min_docs: int = 2, max_signals: int
         candidates = [t for t, _ in df.most_common(10) if df[t] >= min_docs and
                       (candidate_terms is None or t in candidate_terms)]
     volume = Counter(_date(d)[:7] for d, _ in records)
+    periods = sorted(volume)
+    # Shared denominator diagnostics are independent of the term cohort. Compute
+    # them once; running change point and density fits for every lexical term was
+    # dominating both latency and peak allocation on year-scale datasets.
+    volume_diagnostics = diagnostics([volume[p] for p in periods],
+                                     [volume[p] for p in periods])
+    term_hits: dict[str, list[dict]] = {term: [] for term in candidates}
+    for document, words in records:
+        for term in words.intersection(term_hits):
+            term_hits[term].append(document)
     grouped: list[dict] = []
     for term in candidates:
-        hits = [d for d, ts in records if term in ts]
+        hits = term_hits[term]
         if len(hits) < min_docs:
             continue
         monthly = Counter(_date(d)[:7] for d in hits)
-        periods = sorted(volume)
         previous = periods[-2] if len(periods) > 1 else None
         rates = [monthly[p] / max(1, volume[p]) for p in periods]
         current_rate = rates[-1]
@@ -63,10 +72,18 @@ def detect_signals(documents: list[dict], *, min_docs: int = 2, max_signals: int
         corroboration = min(1.0, len(sources) / 3)
         rarity = 1 - len(hits) / len(records)
         persistence = min(1.0, len(monthly) / 3)
+        # Keep term-specific count diagnostics. Hawkes fitting is quadratic in
+        # event count despite its optimizer recursion, and was repeated for every
+        # signal. Bound it to a reproducible 512-event sample; retain the fit as
+        # explicitly sampled metadata rather than silently dropping it.
         statistics = diagnostics([monthly[p] for p in periods], [volume[p] for p in periods])
         event_days = sorted({(datetime.fromisoformat(_date(d)).date() -
                               datetime.fromisoformat(_date(hits[0])).date()).days for d in hits})
-        statistics['hawkes'] = hawkes_fit(event_days) if len(event_days) >= 10 else None
+        sampled_days = event_days if len(event_days) <= 512 else event_days[::max(1, len(event_days) // 512)][:512]
+        statistics['hawkes'] = hawkes_fit(sampled_days) if len(sampled_days) >= 10 else None
+        if len(event_days) > len(sampled_days):
+            statistics['hawkes_sample'] = {'used': len(sampled_days), 'available': len(event_days),
+                                           'method': 'evenly spaced deterministic sample'}
         novelty = rarity * .45 + max(0, growth) / (1 + max(0, growth)) * .35 + corroboration * .2
         components = {'novelty': round(25 * novelty, 2),
                       'growth': round(20 * min(1.0, max(0, growth)), 2),

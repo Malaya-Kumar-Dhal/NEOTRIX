@@ -1,0 +1,24 @@
+{
+  "fixture": "neotrix_temporal_regime_shift.csv",
+  "synthetic": true,
+  "seed": 6142026,
+  "records": 2993,
+  "date_start": "2024-01-01",
+  "date_end_exclusive": "2026-01-01",
+  "injected_anomaly_records": 48,
+  "known_anomaly_days": [
+    "2024-03-15",
+    "2024-09-12",
+    "2025-02-22",
+    "2025-08-19"
+  ],
+  "known_trend": "deployment_index rises gradually over the full observation period",
+  "structural_change": {
+    "date": "2025-01-01",
+    "change": "pilot to scale_up; baseline index shift and source-mix expansion"
+  },
+  "limitations": [
+    "Synthetic QA fixture; values and event narratives are not real market observations.",
+    "Ground-truth labels are carried as input columns and are not used by the detector."
+  ]
+}

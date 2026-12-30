@@ -38,9 +38,13 @@ def normalize_time(value):
 def _extract_rows(filename: str, data: bytes):
     suffix = Path(filename).suffix.lower()
     if suffix == ".csv":
-        return list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
+        # Keep CSV row memory bounded by the current record instead of creating a
+        # second full decoded text buffer plus a list of every parsed dictionary.
+        text = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline="")
+        return csv.DictReader(text)
     if suffix == ".jsonl":
-        return [json.loads(line) for line in data.decode("utf-8-sig").splitlines() if line.strip()]
+        text = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline="")
+        return (json.loads(line) for line in text if line.strip())
     if suffix == ".json":
         obj = json.loads(data.decode("utf-8-sig"))
         if isinstance(obj, list):
@@ -114,37 +118,45 @@ def ingest_bytes(store: Store, filename: str, data: bytes, source: str | None = 
         store.dead_letter(source, str(exc), filename)
         raise
     output = []
-    for index, raw in enumerate(rows):
-        try:
-            row = raw if isinstance(raw, dict) else {"text": str(raw)}
-            body = _text(row).strip()
-            if not body:
-                continue
-            title = str(row.get("title") or row.get("name") or f"{filename} row {index + 1}")
-            published_at = normalize_time(next((row[k] for k in ("published_at", "published", "publication_date", "date", "timestamp", "pubDate") if row.get(k)), None))
-            observed_at = normalize_time(row.get("observed_at")) or now()
-            # Include the complete normalized row. Two source rows can share a
-            # title/body/date while still representing distinct observations
-            # (for example, different coordinates, magnitudes, or event IDs).
-            # Exact row repeats remain deduplicated by the stable JSON digest.
-            content_hash = hashlib.sha256(json.dumps(
-                {'row': row, 'title': title, 'text': body, 'published_at': published_at,
-                 'observed_at': normalize_time(row.get('observed_at'))},
-                sort_keys=True, default=str, separators=(",", ":")
-            ).encode('utf-8')).hexdigest()
-            metadata = {"row": index, "file": filename, "keywords": _keywords(body),
-                        "missing_fields": [k for k, v in row.items() if v is None or v == ""],
-                        "fields": list(row)}
-            if row.get("url"):
-                metadata["url"] = str(row["url"])
-            doc = store.add_document({"dataset_id": dataset_id, "source": source, "title": title, "text": body,
-                                      "published_at": published_at, "observed_at": observed_at,
-                                      "ingested_at": now(), "content_hash": content_hash,
-                                      "metadata": metadata})
-            output.append(doc)
-        except Exception as exc:  # noqa: BLE001 - preserve failed source rows in dead letters
-            store.dead_letter(source, str(exc), json.dumps(raw, default=str))
-    store.audit("ingest", {"source": source, "records": len(rows), "documents": len(output),
+    row_count = 0
+    try:
+        for index, raw in enumerate(rows):
+            row_count = index + 1
+            try:
+                row = raw if isinstance(raw, dict) else {"text": str(raw)}
+                body = _text(row).strip()
+                if not body:
+                    continue
+                title = str(row.get("title") or row.get("name") or f"{filename} row {index + 1}")
+                published_at = normalize_time(next((row[k] for k in ("published_at", "published", "publication_date", "date", "timestamp", "pubDate") if row.get(k)), None))
+                observed_at = normalize_time(row.get("observed_at")) or now()
+                # Include the complete normalized row. Two source rows can share a
+                # title/body/date while still representing distinct observations
+                # (for example, different coordinates, magnitudes, or event IDs).
+                # Exact row repeats remain deduplicated by the stable JSON digest.
+                content_hash = hashlib.sha256(json.dumps(
+                    {'row': row, 'title': title, 'text': body, 'published_at': published_at,
+                     'observed_at': normalize_time(row.get('observed_at'))},
+                    sort_keys=True, default=str, separators=(",", ":")
+                ).encode('utf-8')).hexdigest()
+                metadata = {"row": index, "file": filename, "keywords": _keywords(body),
+                            "missing_fields": [k for k, v in row.items() if v is None or v == ""],
+                            "fields": list(row)}
+                if row.get("url"):
+                    metadata["url"] = str(row["url"])
+                doc = store.add_document({"dataset_id": dataset_id, "source": source, "title": title, "text": body,
+                                          "published_at": published_at, "observed_at": observed_at,
+                                          "ingested_at": now(), "content_hash": content_hash,
+                                          "metadata": metadata})
+                output.append(doc)
+            except Exception as exc:  # noqa: BLE001 - preserve failed source rows in dead letters
+                store.dead_letter(source, str(exc), json.dumps(raw, default=str))
+    except Exception as exc:
+        # Streaming JSONL/CSV decoders can fail after earlier rows were written.
+        # Record the source-level parse failure and surface it to the upload API.
+        store.dead_letter(source, str(exc), filename)
+        raise
+    store.audit("ingest", {"source": source, "records": row_count, "documents": len(output),
                             "inserted": sum(d["inserted"] for d in output)}, dataset_id=dataset_id)
     return output
 

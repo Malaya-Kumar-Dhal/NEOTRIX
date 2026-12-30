@@ -159,6 +159,8 @@ async def ingest(file: Annotated[UploadFile, File()]):
         dataset["record_count"] = sum(bool(doc["inserted"]) for doc in docs)
         store.conn.execute("UPDATE datasets SET record_count=? WHERE id=?", (dataset["record_count"], dataset["id"]))
         store.conn.commit()
+        # Do not keep the upload body alive while FastAPI serializes the response.
+        del data
         return {"dataset": dataset, "records": len(docs), "inserted": sum(d["inserted"] for d in docs), "documents": docs}
     except Exception as exc:
         raise HTTPException(400, str(exc)) from exc
@@ -312,7 +314,7 @@ def _latest(kind: str):
     # snapshots after the last source document has gone away (including after restart).
     if get_store().count_documents() == 0 and kind in {
         "signals", "clusters", "stream_clusters", "graph", "forecasts",
-        "opportunities", "solutions", "ai_insights", "runs",
+        "opportunities", "ai_insights", "runs",
     }:
         return {"items": []}
     records = get_store().list_artifacts(kind, 1)

@@ -182,6 +182,13 @@ def investigate(opportunity: dict, documents: list[dict], checkpoint_path: str |
                 thread_id: str, *, retrieval: dict | None = None, max_reviews: int = 1) -> dict:
     if not 1 <= max_reviews <= 2:
         raise ValueError("Review budget must be one or two rounds")
+    cited_ids = set(opportunity.get("evidence_ids", []))
+    retrieved_ids = {entry.get("document", {}).get("id")
+                     for entry in (retrieval or {}).get("evidence", [])
+                     if isinstance(entry, dict) and isinstance(entry.get("document"), dict)}
+    context_ids = cited_ids | retrieved_ids
+    context = ([document for document in documents if document.get("id") in context_ids]
+               if context_ids else documents[:10000])
     flow = StateGraph(CouncilState)
     roles = [observer, historian, pattern_analyst, graph_analyst, forecaster,
              strategist, skeptic, evidence_auditor, risk_analyst, solution_architect, validator]
@@ -201,7 +208,7 @@ def investigate(opportunity: dict, documents: list[dict], checkpoint_path: str |
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path, check_same_thread=False)) as connection, connection:
         app = flow.compile(checkpointer=SqliteSaver(connection))
-        result = app.invoke({"opportunity": opportunity, "documents": documents[:10000], "findings": [],
+        result = app.invoke({"opportunity": opportunity, "documents": context[:10000], "findings": [],
                              "retrieval": retrieval or {}, "review_round": 0, "max_reviews": max_reviews},
                             config={"configurable": {"thread_id": thread_id}},
                             recursion_limit=20)
